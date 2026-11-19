@@ -157,6 +157,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .octtag{font-size:.8rem;font-weight:700;color:var(--accent)}
 .drive{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .drive h4{margin:0;font-size:.95rem}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding-block:8px 6px;margin-top:-8px}
+/* quiz */
+.qans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.qans button{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:14px;padding:16px 8px;font:700 1.1rem var(--f-body);cursor:pointer}
+.qans button:disabled{opacity:.55;cursor:default}
+.qans button.new{border-color:var(--accent)}
+.qans button.ok{background:var(--good-soft);border-color:var(--good);color:var(--good);opacity:1}
+.qans button.no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);opacity:1}
+#qAfter .song-btn{font:600 .95rem var(--f-body)}
 /* settings */
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 32px}
 .set > div:first-child{grid-column:1/-1}
@@ -174,15 +183,18 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 <div class="wrap">
+  <div class="topbar">
   <header>
-    <h1>מרווח <span>בקול</span> <small class="ver">גרסה 11.11 ב</small></h1>
+    <h1>מרווח <span>בקול</span> <small class="ver">גרסה 11.19</small></h1>
   </header>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="practice" aria-selected="true">אימון</button>
+    <button role="tab" data-tab="quiz" aria-selected="false">זיהוי</button>
     <button role="tab" data-tab="learn" aria-selected="false">לימוד</button>
     <button role="tab" data-tab="tuner" aria-selected="false">האזנה</button>
     <button role="tab" data-tab="settings" aria-selected="false">הגדרות</button>
   </nav>
+  </div>
 
   <div id="errBox" class="err" hidden></div>
 
@@ -224,6 +236,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
           <div class="iname" id="iname"></div>
           <div class="status" id="status"></div>
           <div class="verdict" id="verdict"></div>
+          <button class="btn big" id="resumeBtn" hidden>המשך</button>
         </div>
         <div class="run-chart">
           <canvas id="chart"></canvas>
@@ -232,6 +245,40 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         </div>
       </div>
       <div class="kbwrap" id="kbPWrap"><div class="kb" id="kbP"></div></div>
+    </div>
+  </section>
+
+  <!-- QUIZ: what did you hear? -->
+  <section id="tab-quiz" hidden>
+    <div class="card stand" id="quiz">
+      <div class="topline"><span id="qLevel"></span><div class="progress" id="qProg"></div></div>
+      <p class="muted" style="margin:0" id="qGoal"></p>
+      <div class="iname" id="qPrompt">מה שמעת?</div>
+      <div class="status" id="qStatus"></div>
+      <div class="verdict" id="qVerdict"></div>
+      <div class="qans" id="qAns"></div>
+      <button class="btn big" id="qStart">התחל</button>
+      <div class="row" id="qCtl" hidden>
+        <button class="btn ghost" id="qReplay">השמע שוב</button>
+        <button class="btn ghost" id="qStop">עצור</button>
+      </div>
+      <div class="row" id="qAfter" hidden>
+        <button class="btn ghost" id="qCompare">השווה שוב</button>
+        <span id="qSong"></span>
+        <button class="btn" id="qNext">הבא</button>
+      </div>
+    </div>
+    <div class="card set" style="margin-top:10px">
+      <p class="note" style="margin:0">שומעים שני צלילים ועונים איזה מרווח זה. מתחילים בשני מרווחים בלבד. כשעונים נכון 8 פעמים מתוך 10 האחרונות, נפתח מרווח חדש. בטעות שומעים את התשובה הנכונה ואת מה שענית, אחד אחרי השני, כדי לשמוע את ההבדל.</p>
+      <div id="qVoiceBox"><h4>תשובה בקול</h4><div class="seg" data-key="qvoice">
+        <button data-v="on">אומרים את שם המרווח</button><button data-v="off">רק הקשה</button></div>
+        <p class="note">אומרים למשל "קווינטה" או "טרצה גדולה". "שוב" משמיע שוב, "עצור" עוצר. אפשר תמיד גם להקיש.</p></div>
+      <div><h4>הצליל הראשון</h4><div class="seg" data-key="qroot">
+        <button data-v="fixed">תמיד דו</button><button data-v="var">משתנה</button></div>
+        <p class="note">"תמיד דו" קל יותר בהתחלה. "משתנה" מלמד לזהות את המרווח עצמו מכל צליל.</p></div>
+      <div><h4>כיוון</h4><div class="seg" data-key="qdir">
+        <button data-v="up">עולה</button><button data-v="down">יורד</button><button data-v="both">גם וגם</button></div></div>
+      <button class="btn ghost" id="qReset">התחל את ההתקדמות מחדש</button>
     </div>
   </section>
 
@@ -366,7 +413,7 @@ const NOTE = ["דו","דו#","רה","רה#","מי","פה","פה#","סול","סו
 const RANGES = {low:[45,64], mid:[57,76], high:[60,79]};
 
 /* ---------- storage ---------- */
-const DEF = {ivls:[1,2,3,4], dir:"both", mode:"target", example:"on", speech:"on", sound:"sing", cue:"off", kb:"on", labels:"name", range:"low", tol:"35", count:"10"};
+const DEF = {qvoice:"off", qroot:"fixed", qdir:"up", ivls:[1,2,3,4], dir:"both", mode:"target", example:"on", speech:"on", sound:"sing", cue:"off", kb:"on", labels:"name", range:"low", tol:"35", count:"10"};
 function load(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
 const S = Object.assign({}, DEF, load("mrv-settings-v2", {}));
@@ -380,6 +427,8 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
   document.querySelectorAll("section[id^=tab-]").forEach(s => s.hidden = s.id !== "tab-" + tab);
   if (tab === "learn") renderLearn();
+  if (tab !== "quiz" && QZ.on) quizStop("");
+  if (tab === "quiz") quizRender();
 });
 
 /* ---------- settings UI ---------- */
@@ -737,7 +786,13 @@ function analyze(buf){
   const c = nn.length >= 3 && r.f ? median(nn) : null;
   live = {f:r.f, c, rms:r.rms, clarity:r.clarity};
   // learn the background noise during the first ~0.6 s, then hear anything clearly above it
-  if (noiseFloor == null){ noiseSamples.push(r.rms); if (noiseSamples.length >= Math.round(500 / hopMs)){ noiseFloor = median(noiseSamples); gate = Math.min(0.004, Math.max(0.0008, noiseFloor * 2)); } }
+  if (noiseFloor == null && performance.now() >= selfUntil){
+    noiseSamples.push(r.rms);
+    if (noiseSamples.length >= Math.round(500 / hopMs)){
+      const srt = [...noiseSamples].sort((a, b) => a - b); noiseFloor = srt[Math.floor(srt.length * 0.2)];
+      gate = Math.min(0.0025, Math.max(0.0006, noiseFloor * 2));        // the pitch detector itself rejects noise, so keep the gate low
+    }
+  }
   const t = performance.now();
   const ui = t - lastUi > 33; if (ui) lastUi = t;
   if (ui){ const pm = $("pMeter"); if (pm) pm.style.width = Math.min(100, Math.sqrt(r.rms) * 250) + "%"; }
@@ -1019,7 +1074,7 @@ function endSession(showSummary){
   runId++; listener = null;
   stopSpeech();
   try { wakeLock?.release(); } catch {}
-  $("running").hidden = true; $("idle").hidden = false;
+  $("running").hidden = true; $("idle").hidden = false; $("resumeBtn").hidden = true;
   if (showSummary && session){
     const done = session.list.filter(e => e.result);
     const n = done.length, c = done.filter(e => e.result.ok).length;
@@ -1035,9 +1090,8 @@ function pause(auto){
   if (!session) return;
   paused = true; runId++; listener = null;
   stopSpeech();
-  $("pauseBtn").textContent = "המשך";
-  setStatus(auto ? "הסבב נעצר כי לא שמעתי אותך" : "מושהה");
-  if (auto) setTimeout(() => {}, 0);
+  $("pauseBtn").textContent = "המשך"; $("resumeBtn").hidden = false;
+  setStatus(auto ? "עצרתי כי לא שמעתי אותך. בדוק שפס העוצמה זז כשאתה שר." : "מושהה");
 }
 $("startBtn").onclick = () => startSession();
 document.querySelectorAll("[data-drive]").forEach(b => b.onclick = () => startSession(+b.dataset.drive));
@@ -1048,14 +1102,19 @@ $("replayBtn").onclick = () => {
   if (!session || session.idx >= session.list.length) return;
   ensureCtx(); listener = null; stopSpeech();
   const ex = session.list[session.idx]; ex.replay = true; ex.result = null;
-  if (paused){ paused = false; session.silent = 0; $("pauseBtn").textContent = "השהה"; lockScreen(); }
+  if (paused){ paused = false; session.silent = 0; $("pauseBtn").textContent = "השהה"; $("resumeBtn").hidden = true; lockScreen(); }
   run();
 };
 $("pauseBtn").onclick = () => {
   if (!session) return;
-  if (paused){ paused = false; session.silent = 0; $("pauseBtn").textContent = "השהה"; ensureCtx(); lockScreen(); run(); }
-  else pause(false);
+  if (paused) resume(); else pause(false);
 };
+function resume(){
+  if (!session || !paused) return;
+  paused = false; session.silent = 0; $("pauseBtn").textContent = "השהה"; $("resumeBtn").hidden = true;
+  ensureCtx(); lockScreen(); run();
+}
+$("resumeBtn").onclick = resume;
 function showErr(e){
   const b = $("errBox"); b.hidden = false;
   b.textContent = (e && (e.name === "NotAllowedError" || e.message === "nomic"))
@@ -1350,6 +1409,238 @@ function renderLearn(){
 }
 
 renderSettings();
+
+/* ---------- quiz: "what did you hear?" ---------- */
+const Q_ORDER = [7, 2, 4, 5, 12, 3, 9, 8, 1, 10, 11, 6];
+const Q = Object.assign({level:2, hist:[], stats:{}}, load("mrv-quiz", {}));
+const QZ = {on:false, ex:null, resolve:null, rec:null, last:null, silent:0};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let srBroken = false;
+const qOpen = () => Q_ORDER.slice(0, Q.level);
+const qSave = () => save("mrv-quiz", Q);
+function quizRender(){
+  const open = qOpen(), newest = Q.level > 2 ? Q_ORDER[Q.level - 1] : null;
+  $("qVoiceBox").hidden = !SR;
+  $("qLevel").textContent = `שלב ${Q.level - 1} · ${open.length} מרווחים`;
+  const h = Q.hist.slice(-10), c = h.filter(Boolean).length;
+  $("qProg").innerHTML = h.map(x => `<i class="${x ? "ok" : "no"}"></i>`).join("") + "<i></i>".repeat(10 - h.length);
+  $("qGoal").textContent = Q.level < Q_ORDER.length
+    ? `${c} נכונות מתוך ${h.length} האחרונות. ב-8 מתוך 10 נפתח: ${byS(Q_ORDER[Q.level]).name}.`
+    : "כל המרווחים פתוחים.";
+  const box = $("qAns"); box.innerHTML = "";
+  [...open].sort((a, b) => a - b).forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = byS(s).name; b.dataset.s = s; if (s === newest) b.className = "new";
+    b.disabled = !(QZ.on && QZ.resolve);
+    b.onclick = () => QZ.resolve?.({s});
+    box.appendChild(b);
+  });
+}
+function qSetAns(on){ $("qAns").querySelectorAll("button").forEach(b => b.disabled = !on); }
+function qPick(){
+  const open = qOpen(), newest = Q.level > 2 ? Q_ORDER[Q.level - 1] : null;
+  const w = open.map(s => {
+    const st = Q.stats[s]; let v = 1;
+    if (s === newest) v += 1.5;
+    if (st && st.a) v += 2 * (1 - st.c / st.a);
+    if (QZ.last && s === QZ.last.s) v *= 0.5;
+    return v;
+  });
+  let r = Math.random() * w.reduce((a, b) => a + b, 0), k = 0;
+  while (r > w[k] && k < w.length - 1) r -= w[k++];
+  const s = open[k];
+  const dir = S.qdir === "both" ? (Math.random() < .5 ? 1 : -1) : (S.qdir === "down" ? -1 : 1);
+  const [lo, hi] = RANGES[S.range];
+  let root;
+  if (S.qroot === "fixed"){ const c = 12 * Math.floor((lo + hi) / 24); root = dir > 0 ? c : c + 12; }
+  else { const a = dir > 0 ? lo : lo + s, z = dir > 0 ? hi - s : hi; root = a + Math.floor(Math.random() * (z - a + 1)); }
+  return {s, dir, root};
+}
+async function qNeed(ms){
+  if (S.sound !== "sing") return;
+  await Promise.all(ms.map(m => singBuf[m] ? null : loadBuf(`sing/${m}.mp3`).then(b => { if (b) singBuf[m] = b; })));
+}
+async function qPlay(ex, s, id){
+  const t2 = ex.root + ex.dir * s;
+  await qNeed([ex.root, t2]); guard(id);
+  const t = ctx.currentTime + 0.05;
+  playNote(ex.root, t, 0.9);
+  const end = playNote(t2, t + 1.05, 0.9);
+  await until(end + 0.15, id);
+}
+/* ---- spoken answers ---- */
+const Q_FAM = [ // skeleton of the name (no nikud, no ו/י/א/ה/ע) → interval(s)
+  {k:["סקנד","סיקנד"], s:[1, 2]}, {k:["טרצ","טרס","טרז"], s:[3, 4]}, {k:["קרט","קרטה"], s:[5]},
+  {k:["טרטנ","טרטונ"], s:[6]}, {k:["קנט","קנטה","קינט"], s:[7]}, {k:["סקסט","סקס"], s:[8, 9]},
+  {k:["ספטמ","ספטימ"], s:[10, 11]}, {k:["קטב","קטבה","קטאב"], s:[12]}
+];
+function heNorm(t){
+  return t.replace(/[֑-ׇ]/g, "").replace(/[ךםןףץ]/g, c => "כמנפצ"["ךםןףץ".indexOf(c)])
+          .replace(/[^א-ת ]/g, " ").replace(/\s+/g, " ").trim();
+}
+const heSkel = w => w.replace(/[ויאהע]/g, "");
+function lev(a, b){
+  const d = Array.from({length:a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function qMatch(text){
+  const n = heNorm(text), open = qOpen();
+  if (/עצר|עצור|סיים/.test(n) || n.split(" ").includes("די")) return {stop:true};
+  if (/שוב|עוד פעמ|עוד פעם|חזר|חזור/.test(n)) return {replay:true};
+  const words = n.split(" ");
+  if (/חצי טונ/.test(n) && open.includes(1)) return {s:1};
+  if (/טונ שלמ/.test(n) && open.includes(2)) return {s:2};
+  const small = words.some(w => /^ו?קטנ/.test(w)), big = words.some(w => /^ו?גד[ו]?ל/.test(w));
+  for (const w of words){
+    const sk = heSkel(w); if (sk.length < 3) continue;
+    let best = null, bd = 9, tie = false;
+    for (const f of Q_FAM) for (const k of f.k){ const v = lev(sk, k); if (v < bd){ bd = v; best = f; tie = false; } else if (v === bd && best !== f) tie = true; }
+    if (!best || !(bd === 0 || (bd === 1 && !tie && sk.length >= 4))) continue;
+    const cand = best.s.filter(x => open.includes(x));
+    if (!cand.length) return {closed:true};
+    if (cand.length === 1) return {s:cand[0]};
+    if (small && !big) return {s:best.s[0]};
+    if (big && !small) return {s:best.s[1]};
+    return {unclear:true};
+  }
+  return {unclear:true};
+}
+function qListen(id, res){
+  if (S.qvoice !== "on" || !SR || srBroken) return;
+  const r = new SR(); QZ.rec = r;
+  r.lang = "he-IL"; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
+  let done = false;
+  const fin = v => { if (done) return; done = true; clearTimeout(to); try { r.abort(); } catch {} if (QZ.rec === r) QZ.rec = null; if (id === runId) res(v); };
+  r.onresult = e => {
+    const alts = [...e.results[0]].map(a => a.transcript);
+    let m = null;
+    for (const a of alts){ const x = qMatch(a); if (x.s || x.stop || x.replay){ m = x; break; } m = m || x; }
+    fin(Object.assign({heard: alts[0]}, m));
+  };
+  r.onerror = e => { if (/not-allowed|service-not-allowed/.test(e.error)){ srBroken = true; $("qStatus").textContent = "זיהוי הדיבור לא זמין במכשיר. ענה בהקשה."; } fin(e.error === "no-speech" ? {silence:true} : {error:true}); };
+  r.onend = () => fin({silence:true});
+  const to = setTimeout(() => fin({silence:true}), 7000);
+  try { r.start(); $("qStatus").textContent = "🎤 אמור את שם המרווח, או הקש"; } catch { fin({error:true}); }
+}
+function qAnswer(id){
+  return new Promise(res => {
+    QZ.resolve = v => { QZ.resolve = null; qSetAns(false); try { QZ.rec?.abort(); } catch {} QZ.rec = null; res(v); };
+    qSetAns(true);
+    qListen(id, v => QZ.resolve?.(v));
+  });
+}
+function qWaitNext(id){
+  return new Promise(res => { QZ.next = () => { QZ.next = null; res(); }; }).then(() => guard(id));
+}
+async function quizLoop(id){
+  let ex = null, fresh = true;
+  for (;;){
+    if (fresh){ ex = qPick(); QZ.ex = ex; $("qPrompt").textContent = "מה שמעת?"; $("qVerdict").innerHTML = ""; $("qVerdict").className = "verdict"; quizRender(); }
+    $("qStatus").textContent = "מקשיבים…";
+    if (fresh && S.qvoice === "on") await say(["q-what"], "מה שמעת?", id);
+    await qPlay(ex, ex.s, id);
+    $("qStatus").textContent = S.qvoice === "on" && SR && !srBroken ? "🎤 אמור את שם המרווח, או הקש" : "איזה מרווח זה?";
+    const a = await qAnswer(id); guard(id);
+    if (a.stop){ quizStop("עצרת. הקש התחל כדי להמשיך."); return; }
+    if (a.replay){ fresh = false; continue; }
+    if (a.silence || a.error){
+      if (++QZ.silent >= 2){ quizStop("עצרתי כי לא שמעתי תשובה. הקש התחל כדי להמשיך."); return; }
+      fresh = false; continue;
+    }
+    if (a.closed || a.unclear){
+      $("qStatus").textContent = a.heard ? `שמעתי "${a.heard}". נסה שוב.` : "לא הבנתי. נסה שוב.";
+      await say(["q-again"], "עוד פעם.", id); fresh = false; continue;
+    }
+    QZ.silent = 0; fresh = true;
+    const ok = a.s === ex.s, st = Q.stats[ex.s] = Q.stats[ex.s] || {a:0, c:0};
+    st.a++; if (ok) st.c++;
+    Q.hist.push(ok); if (Q.hist.length > 10) Q.hist = Q.hist.slice(-10);
+    QZ.last = ex;
+    const btns = $("qAns").querySelectorAll("button");
+    btns.forEach(b => { if (+b.dataset.s === ex.s) b.classList.add("ok"); else if (+b.dataset.s === a.s) b.classList.add("no"); });
+    const nm = byS(ex.s).name, arrow = ex.dir > 0 ? "עולה" : "יורד";
+    if (ok){
+      $("qVerdict").className = "verdict ok"; $("qVerdict").innerHTML = `נכון! ${nm} ${arrow}`;
+      $("qStatus").textContent = "";
+      chimeOk(); await sleep(450, id); await say(["q-right"], "נכון!", id); await sleep(500, id);
+    } else {
+      $("qVerdict").className = "verdict no";
+      $("qVerdict").innerHTML = `זה היה ${nm} ${arrow}<small>ענית ${byS(a.s).name}</small>`;
+      $("qStatus").textContent = "התשובה הנכונה, אחר כך מה שענית";
+      chimeNo(); await sleep(400, id);
+      await say(["q-wrong", `name-${ex.s}`], `לא. זאת הייתה ${nm}`, id);
+      await qPlay(ex, ex.s, id); await sleep(350, id);
+      await say(["q-chose"], "וזה מה שענית:", id);
+      $("qStatus").textContent = `ענית: ${byS(a.s).name}`;
+      await qPlay(ex, a.s, id); await sleep(450, id);
+      $("qStatus").textContent = `שוב הנכון: ${nm}`;
+      await qPlay(ex, ex.s, id);
+      $("qStatus").textContent = "";
+      if (S.qvoice !== "on" || !SR || srBroken){
+        const k = ex.s + (ex.dir > 0 ? "u" : "d");
+        $("qSong").innerHTML = SONGS[k] ? `<button class="song-btn" data-k="${k}">▶ ${SONGS[k].name}</button>` : "";
+        $("qSong").querySelector("button")?.addEventListener("click", () => { learnLast = ex.root; playSong(k); });
+        QZ.cmp = {ex, chose:a.s};
+        $("qCtl").hidden = true; $("qAfter").hidden = false;
+        await qWaitNext(id);
+        $("qAfter").hidden = true; $("qCtl").hidden = false;
+      } else await sleep(900, id);
+    }
+    const h = Q.hist;
+    if (Q.level < Q_ORDER.length && h.length >= 10 && h.filter(Boolean).length >= 8){
+      Q.level++; Q.hist = [];
+      const ns = Q_ORDER[Q.level - 1], nm2 = byS(ns).name;
+      qSave(); quizRender();
+      $("qVerdict").className = "verdict ok"; $("qVerdict").innerHTML = `כל הכבוד! נפתח מרווח חדש: ${nm2}`;
+      $("qStatus").textContent = `כך נשמעת ${nm2}`;
+      await say(["q-new", `name-${ns}`], `כל הכבוד! נפתח מרווח חדש: ${nm2}`, id);
+      const demo = {s:ns, dir: S.qdir === "down" ? -1 : 1, root: 0};
+      const [lo, hi] = RANGES[S.range]; demo.root = 12 * Math.floor((lo + hi) / 24) + (demo.dir > 0 ? 0 : 12);
+      await qPlay(demo, ns, id); await sleep(500, id); await qPlay(demo, ns, id); await sleep(700, id);
+    }
+    qSave();
+  }
+}
+async function quizStart(){
+  if (session) endSession(false);
+  stopMic();
+  ensureCtx();
+  const id = ++runId;
+  QZ.on = true; QZ.silent = 0;
+  $("qStart").hidden = true; $("qCtl").hidden = false; $("qAfter").hidden = true;
+  lockScreen();
+  try { await quizLoop(id); } catch (e){ if (e !== ABORT) { console.error(e); quizStop("משהו השתבש. הקש התחל."); } }
+}
+function quizStop(msg){
+  if (QZ.on) runId++;
+  QZ.on = false; QZ.resolve = null; QZ.next = null;
+  try { QZ.rec?.abort(); } catch {} QZ.rec = null;
+  stopSpeech();
+  try { wakeLock?.release(); } catch {}
+  $("qStart").hidden = false; $("qStart").textContent = "התחל"; $("qCtl").hidden = true; $("qAfter").hidden = true;
+  $("qStatus").textContent = msg || "";
+  qSave(); quizRender();
+}
+$("qStart").onclick = quizStart;
+$("qStop").onclick = () => quizStop("");
+$("qReplay").onclick = () => { if (QZ.resolve) QZ.resolve({replay:true}); };
+$("qNext").onclick = () => QZ.next?.();
+$("qCompare").onclick = async () => {
+  const c = QZ.cmp; if (!c) return;
+  const id = runId; ensureCtx();
+  try { $("qStatus").textContent = `הנכון: ${byS(c.ex.s).name}`; await qPlay(c.ex, c.ex.s, id); await sleep(400, id);
+        $("qStatus").textContent = `ענית: ${byS(c.chose).name}`; await qPlay(c.ex, c.chose, id); $("qStatus").textContent = ""; } catch {}
+};
+let qResetArm = 0;
+$("qReset").onclick = () => {
+  if (Date.now() - qResetArm > 4000){ qResetArm = Date.now(); $("qReset").textContent = "בטוח? הקש שוב כדי לאפס"; setTimeout(() => $("qReset").textContent = "התחל את ההתקדמות מחדש", 4000); return; }
+  qResetArm = 0; if (QZ.on) quizStop("");
+  Q.level = 2; Q.hist = []; Q.stats = {}; qSave(); quizRender();
+  $("qReset").textContent = "ההתקדמות אופסה";
+};
 </script>
 </body>
 </html>
