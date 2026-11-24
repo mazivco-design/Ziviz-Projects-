@@ -1,0 +1,19 @@
+{
+ "name": "מרווח בקול · ארקייד",
+ "short_name": "מרווח ארקייד",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "c.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FFF4DB",
+ "theme_color": "#FFF4DB",
+ "icons": [
+  {
+   "src": "icon-c.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

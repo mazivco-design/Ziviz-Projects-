@@ -1,0 +1,19 @@
+{
+ "name": "מרווח בקול · מחברת",
+ "short_name": "מרווח מחברת",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "b.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F3EDE1",
+ "theme_color": "#F3EDE1",
+ "icons": [
+  {
+   "src": "icon-b.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

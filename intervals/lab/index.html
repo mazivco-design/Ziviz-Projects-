@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מרווח בקול · מעבדת עיצוב</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&family=Karantina:wght@700&family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@900&display=swap">
+<style>
+:root{--bg:#EDF0F4;--surface:#fff;--fg:#1A2230;--muted:#5D6878;--line:#D3D9E2;--accent:#B7791F;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161E;--surface:#1A212C;--fg:#E5E9EF;--muted:#9AA5B5;--line:#2C3644;--accent:#E2A548;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161E;--surface:#1A212C;--fg:#E5E9EF;--muted:#9AA5B5;--line:#2C3644;--accent:#E2A548;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 "Assistant",system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+main{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:400 2rem "Secular One",sans-serif;margin:0}
+h1 span{color:var(--accent)}
+.lead{margin:0;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.v{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:inherit}
+.prev{height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;position:relative}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{margin:0;font-size:1.3rem}
+.body p{margin:0;color:var(--muted);font-size:.95rem}
+.body ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:3px;font-size:.95rem}
+.go{margin-top:auto;align-self:flex-start;font-weight:700;color:var(--accent)}
+/* previews */
+.pa{background:radial-gradient(300px 140px at 50% 0,rgba(70,90,170,.55),transparent 70%),#0B0E14;color:#F3EFE7}
+.pa b{font:700 3.6rem/1 "Karantina",sans-serif;color:#FFB547;text-shadow:0 0 22px rgba(255,181,71,.6)}
+.pa .dial{width:120px;height:60px;border:7px solid rgba(255,255,255,.12);border-bottom:0;border-radius:120px 120px 0 0;position:relative}
+.pa .dial::after{content:"";position:absolute;left:50%;bottom:0;width:4px;height:52px;background:#41E0A4;transform:translateX(-50%) rotate(14deg);transform-origin:bottom;border-radius:2px;box-shadow:0 0 12px #41E0A4}
+.pb{background:repeating-linear-gradient(180deg,transparent 0 21px,rgba(42,79,160,.12) 21px 22px),#F3EDE1;color:#1E2943}
+.pb b{font:900 2.2rem "Frank Ruhl Libre",serif}
+.pb .st{width:170px;height:44px;background:repeating-linear-gradient(180deg,#1E2943 0 1px,transparent 1px 11px);position:relative}
+.pb .st::before,.pb .st::after{content:"";position:absolute;width:15px;height:11px;border-radius:50%;background:#1E2943;transform:rotate(-20deg)}
+.pb .st::before{left:50px;top:28px} .pb .st::after{left:110px;top:6px;background:#C0402B}
+.pc{background:radial-gradient(circle at 12% 20%,#FFD95E 0 34px,transparent 35px),radial-gradient(circle at 90% 80%,#FFC7DC 0 40px,transparent 41px),#FFF4DB;color:#2B1D5C}
+.pc b{font:900 2.2rem "Rubik",sans-serif;background:#FF4F8B;color:#fff;padding:0 14px;border-radius:14px;border:3px solid #2B1D5C;box-shadow:4px 4px 0 #2B1D5C;transform:rotate(-2deg)}
+.pc .xp{width:150px;height:14px;border:3px solid #2B1D5C;border-radius:8px;background:linear-gradient(90deg,#FFB400,#FF4F8B) 0/62% 100% no-repeat,#fff}
+.all{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.all h2{margin:0 0 6px;font-size:1.1rem}
+.all ul{margin:0;padding-inline-start:20px;color:var(--muted)}
+a.back{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>מרווח <span>בקול</span> · מעבדת עיצוב</h1>
+  <p class="lead">שלוש גרסאות שונות לגמרי של האפליקציה. לכל אחת עיצוב משלה ותרגילים חדשים משלה. כל מה שיש היום (אימון בשירה, זיהוי, לימוד, האזנה) קיים בכולן. ההתקדמות משותפת לכל הגרסאות. <a class="back" href="../">לגרסה הרגילה</a></p>
+  <div class="grid">
+    <a class="v" href="a.html">
+      <div class="prev pa"><b>במה</b><span class="dial"></span></div>
+      <div class="body">
+        <h2>א · במה</h2>
+        <p>כהה, אותיות ענק וזוהר ענבר. נוח בערב ובנסיעה.</p>
+        <ul>
+          <li><b>תרגיל חדש: קדנס.</b> ארבעה אקורדים קובעים סולם, ואתה שר את הדרגה שהיא אומרת. מתחילים ב-1 ו-5 ומתקדמים בהדרגה.</li>
+          <li>מחוג עגול במקום הגרף: מראה אם אתה בול, גבוה או נמוך.</li>
+          <li>הלשוניות בפס בתחתית המסך, ליד האגודל.</li>
+        </ul>
+        <span class="go">פתח ←</span>
+      </div>
+    </a>
+    <a class="v" href="b.html">
+      <div class="prev pb"><b>מחברת</b><span class="st"></span></div>
+      <div class="body">
+        <h2>ב · מחברת</h2>
+        <p>דף תווים: נייר, דיו כחולה ועיפרון אדום. באייפד הלשוניות בצד.</p>
+        <ul>
+          <li><b>תרגיל חדש: אקורדים.</b> מז'ור מול מינור, אחר כך מוקטן, מוגדל ואקורדי ספט.</li>
+          <li><b>יומן:</b> ימים ברצף, גרף של שבועיים, דיוק לכל מרווח, ומה כדאי לתרגל עכשיו.</li>
+          <li>כל מרווח מוצג גם בתווים על חמשה.</li>
+        </ul>
+        <span class="go">פתח ←</span>
+      </div>
+    </a>
+    <a class="v" href="c.html">
+      <div class="prev pc"><b>ארקייד</b><span class="xp"></span></div>
+      <div class="body">
+        <h2>ג · ארקייד</h2>
+        <p>משחק: צבעים, כפתורים שמנמנים, נקודות, רמות ופרסים.</p>
+        <ul>
+          <li><b>תרגיל חדש: הד.</b> הזמר שר מנגינה קצרה, ואתה שר אותה בחזרה. מתחיל בשני צלילים ומתארך.</li>
+          <li>סולם חבלים במקום הגרף: דמות קטנה מטפסת לפי הקול שלך עד השלב של היעד.</li>
+          <li>נקודות על כל תרגיל, בונוס על רצף, ופרסים.</li>
+        </ul>
+        <span class="go">פתח ←</span>
+      </div>
+    </a>
+  </div>
+  <div class="all">
+    <h2>חדש בכל שלוש הגרסאות</h2>
+    <ul>
+      <li>בהגדרות: "שמור הכול במכשיר". שומר את כל ההקלטות, והאפליקציה עובדת גם בלי קליטה.</li>
+      <li>אפשר להתקין כל גרסה כאפליקציה: בספארי, כפתור השיתוף ואז "הוסף למסך הבית". היא נפתחת במסך מלא עם סמל משלה.</li>
+      <li>אחרי שיחת טלפון או מעבר לאפליקציה אחרת, הצליל חוזר לבד.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

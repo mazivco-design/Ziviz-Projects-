@@ -1,0 +1,85 @@
+/* Design B "מחברת": a music notebook. Ruled paper, ink-blue and red-pencil, a serif display face,
+   the interval drawn on a staff, and on wide screens the sections as an index down the right side. */
+:root:root:root{
+  --bg:#F3EDE1; --surface:#FFFDF7; --fg:#1E2943; --muted:#6C6A72; --line:#DCD2C1;
+  --accent:#2A4FA0; --accent-soft:#E1E8F6; --good:#2E7A56; --good-soft:#DDEEE3; --bad:#C0402B; --bad-soft:#F7DFD8;
+  --kw:#FFFDF7; --kw-fg:#1E2943; --kbk:#1E2943; --pencil:#C0402B;
+  --f-display:"Frank Ruhl Libre","David",serif; --f-body:"Noto Sans Hebrew",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+body{background:repeating-linear-gradient(180deg,transparent 0 33px,rgba(42,79,160,.075) 33px 34px),#F3EDE1;background-attachment:local}
+body::before{background:#F3EDE1}
+.topbar{background:#F3EDE1}
+h1{font-weight:900;font-size:2rem;letter-spacing:0}
+h1 span{color:var(--pencil);font-style:normal;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:rgba(192,64,43,.5)}
+.lablink{font:600 .8rem var(--f-body);color:var(--accent);text-decoration:underline;margin-inline-start:6px}
+/* tabs: underlined index on phones */
+.tabs{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border-radius:0;padding:10px 12px;font:600 1rem var(--f-body);color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{background:none;color:var(--fg);border-bottom-color:var(--pencil)}
+@media (min-width:900px){
+  .wrap{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:32px;align-items:start}
+  .topbar{grid-column:1;grid-row:1 / span 60;position:sticky;top:16px;margin:0;padding:8px 0;background:none;gap:22px}
+  .wrap > :not(.topbar){grid-column:2}
+  header{flex-direction:column;align-items:flex-start;gap:4px}
+  h1 .ver{display:block;margin-top:6px}
+  .tabs{flex-direction:column;border:0;gap:2px;overflow:visible}
+  .tabs button{text-align:start;padding:11px 16px;font-size:1.08rem;border-bottom:0;border-inline-start:3px solid transparent;margin:0}
+  .tabs button[aria-selected="true"]{background:var(--surface);border-inline-start-color:var(--pencil);box-shadow:0 1px 0 var(--line)}
+}
+/* paper cards with a red margin line */
+.card,.adv{background:var(--surface);border:1px solid var(--line);border-inline-start:3px double rgba(192,64,43,.55);border-radius:3px;box-shadow:0 1px 0 var(--line),0 10px 24px rgba(70,50,20,.07)}
+.btn{border-radius:6px;background:var(--accent);color:#fff;font-weight:700;letter-spacing:.01em}
+.btn.ghost{background:transparent;color:var(--fg);border:1.5px solid var(--fg)}
+.seg{background:transparent;border-radius:4px;border-color:var(--line)}
+.seg button{border-radius:3px}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--surface);box-shadow:none}
+.chip{border-radius:4px;background:var(--surface)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.iname{font-weight:700}
+.iname small{font-family:var(--f-body)}
+.dir{color:var(--pencil)}
+.verdict{border-radius:3px;font-family:var(--f-display);font-size:1.3rem}
+.verdict small{font-family:var(--f-body)}
+.status.listen{color:var(--pencil)}
+canvas{background:#FBF8F1;border:1px solid var(--line);border-radius:3px}
+.key.lit{background:var(--pencil)}
+.qans button{border-radius:4px;background:var(--surface);display:flex;flex-direction:column;gap:2px;align-items:center}
+.qans button small{font:500 .82rem var(--f-body);color:var(--muted)}
+.ivl h3{font-weight:700}
+.song-btn{border-radius:3px;background:var(--accent-soft);border-color:var(--accent)}
+/* staff */
+.staffbox{display:flex;justify-content:center;min-height:0}
+.staffbox:empty{display:none}
+.staff{width:100%;max-width:330px;height:auto;display:block}
+.st-l{stroke:var(--fg);stroke-width:1}
+.st-clef{font-family:"Noto Music",serif;fill:var(--fg)}
+.st-n{fill:var(--fg)} .st-n.target{fill:var(--pencil)} .st-n.root{fill:var(--fg)}
+.st-acc{font:18px "Noto Music","Noto Sans Hebrew",serif;fill:var(--fg)} .st-acc.target{fill:var(--pencil)}
+.st-name{font:600 12px var(--f-body);fill:var(--muted)} .st-name.target{fill:var(--pencil)}
+/* journal */
+#tab-journal:not([hidden]){display:flex;flex-direction:column;gap:12px}
+.jr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.jr-stat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px}
+.jr-stat b{font:900 2.4rem/1 var(--f-display);color:var(--fg)}
+.jr-stat span{font-size:.9rem;color:var(--muted)}
+.jr-h{margin:0 0 12px;font:700 1.15rem var(--f-display)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;direction:ltr}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.bar-col{flex:1;width:100%;max-width:26px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--fg)}
+.bar-col i{display:block;width:100%}
+.b-ok{background:var(--good)} .b-no{background:rgba(192,64,43,.55)}
+.bar span{font:500 .75rem var(--f-mono);color:var(--muted)}
+.jr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.heat-wrap{overflow-x:auto}
+.heat{width:100%;border-collapse:collapse;font-size:.95rem}
+.heat th,.heat td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}
+.heat tbody th{text-align:start;font-weight:600;white-space:nowrap}
+.heat thead th{font-size:.82rem;color:var(--muted);font-weight:600}
+.heat td small{display:block;font:500 .7rem var(--f-mono);color:var(--muted)}
+.heat td.h1{background:#F4D3CB} .heat td.h2{background:#F7E6CF} .heat td.h3{background:#E3EEDB} .heat td.h4{background:#C9E5D3}
+.heat td.h-none{color:var(--line)}
+.jr-weak{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;font-weight:600}
+.jr-chords{display:flex;flex-wrap:wrap;gap:6px}
+.chip-st{border:1px solid var(--line);border-radius:3px;padding:4px 8px;font-size:.88rem}

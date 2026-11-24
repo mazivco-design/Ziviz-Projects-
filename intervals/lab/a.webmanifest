@@ -1,0 +1,19 @@
+{
+ "name": "מרווח בקול · במה",
+ "short_name": "מרווח במה",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "a.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0B0E14",
+ "theme_color": "#0B0E14",
+ "icons": [
+  {
+   "src": "icon-a.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
