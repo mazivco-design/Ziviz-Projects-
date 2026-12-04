@@ -70,7 +70,16 @@ h2 small{font-family:var(--body);font-size:13px;color:var(--muted);letter-spacin
 .fold:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 .fold .chev{display:inline-block;transition:transform .2s;font-size:16px;color:var(--muted)}
 section.closed .chev{transform:rotate(90deg)}
-section.closed .grid{display:none}
+section.closed .grid,section.closed .minis{display:none}
+.tile{position:relative}
+.mini{position:absolute;top:8px;left:8px;z-index:1;font:inherit;font-weight:700;font-size:18px;line-height:1;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;opacity:.9}
+.mini:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.editing .mini{display:none}
+.minis{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:99px;overflow:hidden}
+.chip a,.chip span{padding-inline:14px 4px;min-height:40px;display:inline-flex;align-items:center;font-weight:700;color:var(--ink);text-decoration:none}
+.chip button{all:unset;cursor:pointer;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px}
+.chip button:focus-visible,.chip a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .fold small{font-family:var(--body);font-size:13px;color:var(--muted);letter-spacing:.02em}
 .fedit{display:none;gap:6px;flex-wrap:wrap;align-items:center}
 .editing .fedit{display:flex}
@@ -135,8 +144,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
 </main>
 <script>
 const GH='https://mazivco-design.github.io/', REPO='https://github.com/mazivco-design/';
-const KEY='hub-edits-v1', LKEY='hub-layout-v1', CKEY='hub-closed-v1', XKEY='hub-links-v1';
-let data={groups:[],projects:[]}, base=[], links=[], edits={}, layout=null, closed={};
+const KEY='hub-edits-v1', LKEY='hub-layout-v1', CKEY='hub-closed-v1', XKEY='hub-links-v1', MKEY='hub-mini-v1';
+let data={groups:[],projects:[]}, base=[], links=[], edits={}, layout=null, closed={}, mini={};
 function rebuild(){data.projects=base.concat(links)}
 const $=s=>document.querySelector(s), board=$('#board'), q=$('#q'), msg=$('#msg');
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -172,6 +181,7 @@ function tile(p0,fi,ii,L){
   const tags=p.tags.map(t=>`<span class="tag${p.idea?' warn':''}">${esc(t)}</span>`).join('');
   const opts=L.folders.map((g,k)=>`<option value="${esc(g.id)}"${k===fi?' selected':''}>${esc(g.title)}</option>`).join('');
   return `<article class="tile" data-id="${p.id}">
+   <button class="mini" type="button" data-act="mini" aria-label="צמצם את ${esc(p.name)}" title="צמצם">–</button>
    <img class="cover" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
    <div class="body">
     <h3>${esc(p.name)}</h3>
@@ -196,6 +206,13 @@ function tile(p0,fi,ii,L){
     ${a?`<div class="actions">${a}</div>`:''}
    </div></article>`;
 }
+function chunk(ids,byId,fi,L,useMini){
+  const full=ids.filter(id=>!(useMini&&mini[id])), small=ids.filter(id=>useMini&&mini[id]);
+  let h=full.length?`<div class="grid">${full.map(id=>tile(byId[id],fi,L.folders[fi].items.indexOf(id),L)).join('')}</div>`:'';
+  if(small.length) h+=`<div class="minis">${small.map(id=>{const p=view(byId[id]), url=p.url||(p.repo?GH+p.repo+'/':null);
+    return `<div class="chip" data-id="${esc(p.id)}">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`:`<span>${esc(p.name)}</span>`}<button type="button" data-act="unmini" aria-label="הגדל את ${esc(p.name)}" title="הגדל">＋</button></div>`}).join('')}</div>`;
+  return h;
+}
 function render(){
   const L=fullLayout(), term=q.value.trim().toLowerCase(), editing=document.body.classList.contains('editing');
   const byId=Object.fromEntries(data.projects.map(p=>[p.id,p]));
@@ -215,7 +232,7 @@ function render(){
           <button class="sbtn" type="button" data-act="fdel"${f.items.length?' disabled title="אפשר למחוק רק תיקייה ריקה"':''}>מחק תיקייה</button>
         </div>
       </div>
-      ${ids.length?`<div class="grid">${ids.map(id=>tile(byId[id],fi,f.items.indexOf(id),L)).join('')}</div>`:'<div class="dropzone">תיקייה ריקה. העבר אליה פרויקטים בעזרת הרשימה שבכרטיס.</div>'}
+      ${ids.length?chunk(ids,byId,fi,L,!term&&!editing):'<div class="dropzone">תיקייה ריקה. העבר אליה פרויקטים בעזרת הרשימה שבכרטיס.</div>'}
     </section>`;
   });
   board.innerHTML=n||editing?`<div style="display:flex;flex-direction:column;gap:36px">${html}</div>`:'<p class="empty">לא נמצא פרויקט בשם הזה.</p>';
@@ -229,6 +246,7 @@ function swap(a,i,j){[a[i],a[j]]=[a[j],a[i]]}
 board.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.disabled||b.tagName==='INPUT'||b.tagName==='SELECT') return;
   const act=b.dataset.act, sec=b.closest('section'), fid=sec&&sec.dataset.folder, tileEl=b.closest('.tile'), id=tileEl&&tileEl.dataset.id;
+  if(act==='mini'||act==='unmini'){ const cid=b.closest('[data-id]').dataset.id; if(act==='mini') mini[cid]=true; else delete mini[cid]; put(MKEY,mini); render(); return }
   if(act==='toggle'){ if(document.body.classList.contains('editing')) return; closed[fid]=!closed[fid]; put(CKEY,closed); render(); return }
   const L=fullLayout(), fi=L.folders.findIndex(f=>f.id===fid), f=L.folders[fi];
   if(act==='up'||act==='down'){const i=f.items.indexOf(id), j=act==='up'?i-1:i+1; if(j<0||j>=f.items.length) return; swap(f.items,i,j); saveLayout(L); render(); return}
@@ -287,7 +305,7 @@ form.onsubmit=e=>{
   L.folders.forEach(f=>f.items=f.items.filter(x=>x!==id)); (L.folders.find(f=>f.id===fid)||L.folders[0]).items.push(id);
   if(put(XKEY,links)){saveLayout(L); form.classList.remove('open'); render(); say(`הקישור "${name}" נוסף`)}
 };
-edits=get(KEY,{}); layout=get(LKEY,null); closed=get(CKEY,{}); links=get(XKEY,[]);
+edits=get(KEY,{}); layout=get(LKEY,null); closed=get(CKEY,{}); links=get(XKEY,[]); mini=get(MKEY,{});
 fetch('projects.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{data=d; base=d.projects; rebuild(); if(d.layout&&!layout) layout=d.layout; render()})
  .catch(()=>{board.innerHTML='<p class="empty">לא הצלחתי לטעון את רשימת הפרויקטים. רענן את הדף.</p>'});
 
@@ -300,7 +318,7 @@ function schedulePush(){ if(!online()||applyingRemote) return; clearTimeout(push
 async function pushRemote(){
   if(!online()) return;
   try{
-    await Z.save(APP,{edits:stripImages(edits),links,layout:layout||null,closed});
+    await Z.save(APP,{edits:stripImages(edits),links,layout:layout||null,closed,mini});
     const now={}; for(const[k,v] of Object.entries(edits)) if(v.image) now[k]=v.image;
     for(const[k,v] of Object.entries(now)) if(pushedImages[k]!==v) await Z.saveItem(APP,'img-'+k,v);
     for(const k of Object.keys(pushedImages)) if(!(k in now)) await Z.deleteItem(APP,'img-'+k);
@@ -310,11 +328,11 @@ async function pushRemote(){
 function applyRemote(d,imgs){
   applyingRemote=true;
   const keepImg={}; for(const[k,v] of Object.entries(edits)) if(v.image) keepImg[k]=v.image;
-  if(d){ edits=d.edits||{}; links=d.links||[]; layout=d.layout||null; closed=d.closed||closed }
+  if(d){ edits=d.edits||{}; links=d.links||[]; layout=d.layout||null; closed=d.closed||closed; mini=d.mini||mini }
   const images=imgs||keepImg;
   if(imgs) for(const k of Object.keys(edits)) if(edits[k].image){const{image,...r}=edits[k]; edits[k]=r}
   for(const[k,v] of Object.entries(images)) edits[k]={...edits[k],image:v};
-  putLocal(KEY,edits); putLocal(XKEY,links); putLocal(LKEY,layout); putLocal(CKEY,closed);
+  putLocal(KEY,edits); putLocal(XKEY,links); putLocal(LKEY,layout); putLocal(CKEY,closed); putLocal(MKEY,mini);
   rebuild(); render(); applyingRemote=false;
 }
 function setSyncUI(){
