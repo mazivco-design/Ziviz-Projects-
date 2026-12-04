@@ -343,6 +343,18 @@
    ]
   },
   {
+   "id": "michal-english",
+   "group": "games",
+   "name": "קורס האנגלית של מיכל",
+   "desc": "קורס אנגלית אונליין לילדים, עם שיעורים ותרגול בקצב של הילד. קנינו גישה.",
+   "tags": [
+    "אנגלית",
+    "אתר חיצוני"
+   ],
+   "image": "images/link.svg",
+   "url": "https://michal-english-course.netlify.app/course?courseId=a6ae46bd-97bc-4cea-8783-8b4e1485d62c"
+  },
+  {
    "id": "subtitle-tool",
    "group": "claude",
    "name": "כלי סנכרון ותיקון כתוביות",
