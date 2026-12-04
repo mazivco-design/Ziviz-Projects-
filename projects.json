@@ -297,6 +297,18 @@
    ]
   },
   {
+   "id": "otiyot-baderech",
+   "group": "read",
+   "name": "אותיות בדרך",
+   "desc": "משחק הרפתקאות חינמי ללימוד אותיות, ניקוד וקריאה, לגן חובה ולכיתה א׳.",
+   "tags": [
+    "קריאה",
+    "אתר חיצוני"
+   ],
+   "image": "images/link.svg",
+   "url": "https://otiyot-baderech.co.il/"
+  },
+  {
    "id": "abc-cards",
    "group": "games",
    "name": "קלפי ABC נינג׳גו",
