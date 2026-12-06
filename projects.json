@@ -360,6 +360,18 @@
    "url": "https://michal-english-course.netlify.app/course?courseId=a6ae46bd-97bc-4cea-8783-8b4e1485d62c"
   },
   {
+   "id": "capy-english",
+   "group": "english",
+   "name": "Capy English",
+   "desc": "אפליקציה ללימוד אנגלית.",
+   "tags": [
+    "אנגלית",
+    "אתר חיצוני"
+   ],
+   "image": "images/link.svg",
+   "url": "https://capy-english.vercel.app/"
+  },
+  {
    "id": "subtitle-tool",
    "group": "claude",
    "name": "כלי סנכרון ותיקון כתוביות",
