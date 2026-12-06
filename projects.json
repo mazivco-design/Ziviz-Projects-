@@ -21,6 +21,11 @@
    "note": "יצירה ומדע"
   },
   {
+   "id": "external",
+   "title": "אפליקציות חיצוניות",
+   "note": "אפליקציות שאנשים אחרים בנו"
+  },
+  {
    "id": "claude",
    "title": "ניסויים ב-Claude",
    "note": "דפים שנבנו בשיחות"
@@ -303,7 +308,7 @@
   },
   {
    "id": "otiyot-baderech",
-   "group": "read",
+   "group": "external",
    "name": "אותיות בדרך",
    "desc": "משחק הרפתקאות חינמי ללימוד אותיות, ניקוד וקריאה, לגן חובה ולכיתה א׳.",
    "tags": [
@@ -349,7 +354,7 @@
   },
   {
    "id": "michal-english",
-   "group": "english",
+   "group": "external",
    "name": "קורס האנגלית של מיכל",
    "desc": "קורס אנגלית אונליין לילדים, עם שיעורים ותרגול בקצב של הילד. קנינו גישה.",
    "tags": [
@@ -361,7 +366,7 @@
   },
   {
    "id": "capy-english",
-   "group": "english",
+   "group": "external",
    "name": "Capy English",
    "desc": "אפליקציה ללימוד אנגלית.",
    "tags": [
@@ -444,6 +449,30 @@
    ],
    "image": "images/intervals.svg",
    "url": "intervals/"
+  },
+  {
+   "id": "myarabica",
+   "group": "external",
+   "name": "MyArabica",
+   "desc": "אפליקציה ללימוד ערבית.",
+   "tags": [
+    "ערבית",
+    "אתר חיצוני"
+   ],
+   "image": "images/link.svg",
+   "url": "https://myarabica.app"
+  }
+ ],
+ "moves": [
+  {
+   "id": "external-2026-12",
+   "to": "external",
+   "items": [
+    "otiyot-baderech",
+    "michal-english",
+    "capy-english",
+    "myarabica"
+   ]
   }
  ]
 }

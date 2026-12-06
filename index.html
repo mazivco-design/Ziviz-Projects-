@@ -158,7 +158,14 @@ function view(p){const e=edits[p.id]||{};return {...p,desc:e.desc??p.desc,image:
 // layout = folders (with their order) and the order of projects inside each folder
 function fullLayout(){
   const base=layout||{folders:data.groups.map(g=>({id:g.id,title:g.title,note:g.note,items:[]}))};
-  const L={folders:base.folders.map(f=>({...f,items:[...(f.items||[])]}))};
+  const L={folders:base.folders.map(f=>({...f,items:[...(f.items||[])]})),done:[...(base.done||[])]};
+  // one-time moves listed in projects.json (applied once, even over a saved layout)
+  for(const m of (data.moves||[])){ if(L.done.includes(m.id)) continue;
+    L.folders.forEach(f=>{f.items=f.items.filter(id=>!m.items.includes(id))});
+    let t=L.folders.find(f=>f.id===m.to);
+    if(!t){const g=data.groups.find(g=>g.id===m.to); t={id:m.to,title:g?g.title:m.to,note:g?g.note:'',items:[]}; L.folders.push(t)}
+    t.items.push(...m.items); L.done.push(m.id);
+  }
   const known=new Set(data.projects.map(p=>p.id)), placed=new Set();
   L.folders.forEach(f=>{f.items=f.items.filter(id=>known.has(id)&&!placed.has(id)&&placed.add(id))});
   for(const p of data.projects){ if(placed.has(p.id)) continue;
