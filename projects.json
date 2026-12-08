@@ -117,6 +117,19 @@
    ]
   },
   {
+   "id": "noam-english",
+   "group": "english",
+   "name": "פרויקט נועם באנגלית",
+   "desc": "משחק קריאה וכתיבה באנגלית מסרטוני נינג׳אגו.",
+   "tags": [
+    "אנגלית",
+    "כתיבה",
+    "יוטיוב"
+   ],
+   "image": "images/noam.svg",
+   "repo": "ninjago-game-english-writing"
+  },
+  {
    "id": "numbers",
    "group": "games",
    "name": "אתגר המספרים",
