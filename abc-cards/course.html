@@ -60,6 +60,10 @@
   /* ---- the "opening sound" game ---- */
   .picture { width:100%; height:clamp(150px, calc(100dvh - 440px), 360px); border-radius:12px; background:#fafafa; border:2px dashed #ccc; display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 10px; }
   .picture img { width:100%; height:100%; object-fit:contain; }
+  .picture .emoji { font-size:min(30vh,160px); line-height:1; }
+  .word-only { font-size:36px !important; font-weight:900; color:#e65100; font-family:'Courier New',monospace; }
+  .mcard .emoji { font-size:min(9vw,56px); line-height:1; }
+  .mcard .word-only { font-size:18px !important; }
   .choices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; width:100%; direction:ltr; }
   .opt { display:flex; flex-direction:column; gap:6px; }
   .choice { font-size:48px; font-weight:900; font-family:'Courier New',monospace; height:84px; border-radius:14px; border:3px solid var(--gold); background:#fff3e0; color:#e65100; cursor:pointer; transition:transform .1s; user-select:none; -webkit-tap-highlight-color:transparent; width:100%; }
@@ -157,28 +161,47 @@ function playFeedback(ok){
   const a = new Audio('sounds/fb/fb_' + f.replace(/[^\w]+/g, '_') + '.mp3'); a.play().catch(() => {});
 }
 
-/* ---------- the cards' pictures and names (same data as the cards page) ---------- */
+/* ---------- the content: words per SOUND (words.js) with pictures from the Ninjago wiki ----------
+   An item: { letter, name, img (url) | emoji }. Pictures are looked up once per wiki page and cached on the device. */
 const data = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const NAMES = { A:'Airjitzu', B:'Borg', C:'Cole', D:'Dareth', E:'Elemental Masters', F:'First Spinjitzu Master', G:'Garmadon', H:'Harumi', I:'Ice Dragon',
-  J:'Jay', K:'Kai', L:'Lloyd', M:'Misako', N:'Nya', O:'Overlord', P:'Pixal', Q:'Quiet One', R:'Ronin', S:'Spinjitzu', T:'Tournament of Elements',
-  U:'Ultra Dragon', V:'Vex', W:'Wu', X:'Samurai X', Y:'Yang', Z:'Zane' };
-const KEY = 'ninjago_abc_v3', PKEY = 'ninjago_course_v1';
+const KEY = 'ninjago_abc_v3', PKEY = 'ninjago_course_v1', IKEY = 'ninjago_wiki_img_v1';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function status(t){ $('status').textContent = t; }
 
-let cards = {};
-try { cards = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) {}
-function pool(){
+let imgCache = {};
+try { imgCache = JSON.parse(localStorage.getItem(IKEY) || '{}') || {}; } catch(e) {}
+const WIKI = 'https://ninjago.fandom.com/api.php?format=json&origin=*&';
+async function wikiImages(titles){
+  const need = [...new Set(titles)].filter(t => !(t in imgCache));
+  for (let i = 0; i < need.length; i += 20) {
+    const chunk = need.slice(i, i + 20);
+    try {
+      const d = await fetch(WIKI + 'action=query&redirects=1&prop=pageimages&piprop=original&titles=' + encodeURIComponent(chunk.join('|'))).then(r => r.json());
+      const back = {}; ((d.query || {}).normalized || []).concat((d.query || {}).redirects || []).forEach(x => { back[x.to] = back[x.from] || x.from; });
+      Object.values((d.query || {}).pages || {}).forEach(pg => {
+        const title = back[pg.title] || pg.title; imgCache[title] = pg.original ? pg.original.source : '';
+      });
+      chunk.forEach(t => { if (!(t in imgCache)) imgCache[t] = ''; });
+    } catch(e) { /* offline: leave unknown, try again next time */ }
+  }
+  try { localStorage.setItem(IKEY, JSON.stringify(imgCache)); } catch(e) {}
+}
+function wordsOf(letters){
   const out = [];
-  Object.keys(cards).forEach(k => {
-    const m = k.match(/^card_(\d+)(?:_(\d+))?$/); if (!m) return;
-    const c = cards[k]; if (!c || c.del || !c.img) return;
-    const L = data[+m[1]]; if (!L) return;
-    out.push({ key:k, letter:L.toLowerCase(), name: c.name || (m[2] ? '' : NAMES[L]), img: c.img });
-  });
+  letters.forEach(L => (window.SOUND_WORDS[L] || []).forEach(x => out.push({ letter:L, name:x.w, wiki:x.wiki || '', emoji:x.emoji || '' })));
   return out;
+}
+async function withPictures(items){
+  await wikiImages(items.filter(x => x.wiki).map(x => x.wiki));
+  items.forEach(x => { x.img = x.wiki ? (imgCache[x.wiki] || '') : ''; });
+  return items.filter(x => x.img || x.emoji || true); // a word without a picture still shows as text
+}
+function pictureHTML(x, cls){
+  if (x.img) return `<img src="${x.img}" alt="" referrerpolicy="no-referrer">`;
+  if (x.emoji) return `<span class="${cls || 'emoji'}">${x.emoji}</span>`;
+  return `<span class="${cls || 'emoji'} word-only">${esc(x.name)}</span>`;
 }
 
 /* ---------- voice ---------- */
@@ -265,17 +288,16 @@ $('stage').addEventListener('click', e => {
    Score = pairs / tries (all pairs without a miss = 100).
    ===================================================================== */
 let mem = null, curG = 1;
-function playMemoryGame(g){
+async function playMemoryGame(g){
   curG = g;
-  const G = GROUPS[g - 1], letters = G.letters.filter(l => l.length === 1);
-  const byLetter = {}; shuffle(pool()).forEach(p => { if (letters.includes(p.letter) && !byLetter[p.letter]) byLetter[p.letter] = p; });
-  const pairs = Object.values(byLetter);
+  const G = GROUPS[g - 1], letters = G.letters;
   $('title').textContent = `🃏 זיכרון: אות ותמונה – קבוצה ${g}`;
-  if (pairs.length < 3) {
-    $('stage').innerHTML = `<div class="empty">צריך תמונות לפחות לשלוש אותיות מהקבוצה (${letters.join(' ')}).<br>תוסיף תמונות בדף הקלפים – והמשחק יתחיל לעבוד מעצמו.<br><br><a class="btn primary" href="./">🃏 לדף הקלפים</a></div>`;
-    return;
-  }
-  const cards = shuffle(pairs.flatMap(p => [{ kind:'letter', letter:p.letter, name:p.name || p.letter }, { kind:'pic', letter:p.letter, name:p.name || p.letter, img:p.img }]));
+  $('stage').innerHTML = '<div class="empty">טוען תמונות…</div>';
+  const items = await withPictures(wordsOf(letters));
+  if (screen.name !== 'game' || screen.game !== 'memory') return;
+  const pairs = letters.map(L => shuffle(items.filter(x => x.letter === L))[0]).filter(Boolean);
+  if (pairs.length < 3) { $('stage').innerHTML = '<div class="empty">אין עדיין מספיק מילים לקבוצה הזו.</div>'; return; }
+  const cards = shuffle(pairs.flatMap(p => [{ kind:'letter', letter:p.letter, name:p.name }, { kind:'pic', letter:p.letter, name:p.name, item:p }]));
   mem = { cards, open:[], found:0, tries:0, total:pairs.length, lock:false };
   const cols = cards.length <= 12 ? 4 : 5, rows = Math.ceil(cards.length / cols);
   $('score').textContent = `0 / ${pairs.length}`;
@@ -283,7 +305,7 @@ function playMemoryGame(g){
     <div class="mem" style="grid-template-columns:repeat(${cols},1fr); max-width:min(760px, calc((100dvh - 230px) * ${cols} / ${rows}))">` + cards.map((c, i) => `
       <div class="mcard" data-i="${i}"><div class="in">
         <div class="f back">🥷</div>
-        <div class="f front ${c.kind}">${c.kind === 'letter' ? c.letter : `<img src="${c.img}" alt="">`}</div>
+        <div class="f front ${c.kind}" ${c.kind === 'letter' && c.letter.length > 1 ? 'style="font-size:min(8vw,40px)"' : ''}>${c.kind === 'letter' ? c.letter : pictureHTML(c.item)}</div>
       </div></div>`).join('') + `</div>
     <div class="mem-info"><span id="memTries">ניסיונות: 0</span></div>`;
 }
@@ -331,21 +353,23 @@ function finishMemoryGame(){
    when the group is small). The letter SOUND is played, never its name.
    ===================================================================== */
 let round = [], idx = 0, score = 0, firstTry = true;
-function playSoundGame(g){
+async function playSoundGame(g){
   curG = g;
-  const G = GROUPS[g - 1], letters = G.letters.filter(l => l.length === 1);
-  round = shuffle(pool().filter(p => letters.includes(p.letter))); idx = 0; score = 0;
+  const G = GROUPS[g - 1], letters = G.letters;
   $('title').textContent = `🔊 הצליל הפותח – קבוצה ${g}`;
-  if (round.length < 2) {
-    $('stage').innerHTML = `<div class="empty">צריך תמונות לפחות לשתי אותיות מהקבוצה (${letters.join(' ')}).<br>תוסיף תמונות בדף הקלפים – והמשחק יתחיל לעבוד מעצמו.<br><br><a class="btn primary" href="./">🃏 לדף הקלפים</a></div>`;
-    return;
-  }
+  $('stage').innerHTML = '<div class="empty">טוען תמונות…</div>';
+  const items = await withPictures(wordsOf(letters));
+  if (screen.name !== 'game' || screen.game !== 'sound') return;
+  // one round = every letter of the group twice, with different words when there are enough
+  round = []; letters.forEach(L => { const ws = shuffle(items.filter(x => x.letter === L)); round.push(...ws.slice(0, 2)); });
+  round = shuffle(round); idx = 0; score = 0;
+  if (round.length < 2) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
   nextQuestion();
 }
 function choiceLetters(g, correct){
   // the group's letters first; fill up from earlier groups if needed
-  let from = GROUPS[g - 1].letters.filter(l => l.length === 1 && l !== correct);
-  for (let i = g - 2; i >= 0 && from.length < 3; i--) from = from.concat(GROUPS[i].letters.filter(l => l.length === 1 && l !== correct && !from.includes(l)));
+  let from = GROUPS[g - 1].letters.filter(l => l !== correct);
+  for (let i = g - 2; i >= 0 && from.length < 3; i--) from = from.concat(GROUPS[i].letters.filter(l => l !== correct && !from.includes(l)));
   return shuffle([correct, ...shuffle(from).slice(0, 3)]);
 }
 function nextQuestion(){
@@ -354,11 +378,11 @@ function nextQuestion(){
   const choices = choiceLetters(curG, q.letter);
   $('score').textContent = `${idx + 1} / ${round.length}  ·  ⭐ ${score}`;
   $('stage').innerHTML = `
-    <div class="picture"><img src="${q.img}" alt=""></div>
-    <button class="say say-word" type="button" data-say-word="1">🔊 <span>מה השם?</span></button>
+    <div class="picture">${pictureHTML(q)}</div>
+    <button class="say say-word" type="button" data-say-word="1">🔊 <span>מה המילה?</span></button>
     <p class="question">באיזה צליל מתחיל השם?</p>
     <div class="choices">${choices.map(l => `<div class="opt">
-      <button class="choice" type="button" data-l="${l}">${l}</button>
+      <button class="choice" type="button" data-l="${l}" style="${l.length > 1 ? 'font-size:34px' : ''}">${l}</button>
       <button class="say" type="button" data-say-letter="${l}" title="השמע את הצליל">🔊</button>
     </div>`).join('')}</div>
     <div class="feedback" id="feedback"></div>
@@ -410,7 +434,6 @@ function hook(){
   window.ZSync.onUser(u => {
     if (!u) return;
     window.ZSync.watchItems('abc-cards', items => {
-      let changed = false;
       Object.keys(items).forEach(k => {
         let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
         if (!r) return;
@@ -418,16 +441,14 @@ function hook(){
           if ((r.t || 0) > (progress.t || 0)) { progress = r; try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {} if (screen.name !== 'game') render(); }
           return;
         }
-        const l = cards[k];
-        if (!l || (r.t || 0) > (l.t || 0)) { cards[k] = r; changed = true; }
       });
-      if (changed) { try { localStorage.setItem(KEY, JSON.stringify(cards)); } catch(e) {} if (screen.name === 'game' && round.length < 2) render(); }
     });
   });
 }
 window.addEventListener('zsync-ready', hook); hook();
 </script>
 <script src="say.js"></script>
+<script src="words.js"></script>
 <script src="../firebase-config.js"></script>
 <script type="module" src="../sync.js"></script>
 </body>
