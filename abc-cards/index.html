@@ -88,6 +88,9 @@
     <a class="btn" href="course.html" style="background:#2e7d32">🥷 מסלול האותיות</a>
     <a class="btn" href="game.html">🎮 משחק: תמונה לאות</a>
     <a class="btn" href="match.html">🧩 משחק: זוגות</a>
+    <button class="secondary" type="button" id="backupBtn" title="שומר קובץ עם כל הקלפים והתמונות">💾 גיבוי לקובץ</button>
+    <button class="secondary" type="button" onclick="document.getElementById('restoreFile').click()" title="טוען קובץ גיבוי">📂 שחזור מקובץ</button>
+    <input type="file" id="restoreFile" accept="application/json,.json" style="display:none">
     <button class="secondary" type="button" onclick="document.getElementById('importBox').classList.toggle('open')">📥 העברה מהגרסה הישנה</button>
     <button class="secondary" type="button" onclick="window.print()">🖨️ הדפס קלפים</button>
     <button class="secondary" type="button" id="clearAllBtn" title="מחק את כל התמונות, השמות והלשוניות">🗑️ נקה הכול</button>
@@ -482,6 +485,34 @@ function readFile(key, file){
   r.onload = async ev => { setImg(key, await shrink(ev.target.result)); changed(key); };
   r.readAsDataURL(file);
 }
+
+/* ---------- backup to a file / restore from a file ----------
+   The file holds every card (names, pictures, tabs, times) in the same shape as the device storage. */
+$('backupBtn').onclick = () => {
+  const live = Object.keys(cards).filter(k => cards[k] && !cards[k].del);
+  const pack = { app: 'ninjago-abc-cards', version: 3, exported: new Date().toISOString(), count: live.length, cards };
+  const txt = JSON.stringify(pack);
+  const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = `ninjago-abc-backup-${stamp}.json`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  status(`נשמר גיבוי: ${live.length} קלפים, ${(txt.length / 1e6).toFixed(1)} MB ✓`);
+};
+$('restoreFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let o; try { o = JSON.parse(await f.text()); } catch(err) { return status('הקובץ לא תקין.'); }
+  const src = o && o.app === 'ninjago-abc-cards' && o.cards ? o.cards : (o && o.cards) || o;
+  const keys = Object.keys(src || {}).filter(k => /^card_\d+(_\d+)?$/.test(k));
+  if (!keys.length) return status('בקובץ אין קלפים.');
+  const live = keys.filter(k => src[k] && !src[k].del && (src[k].img || src[k].name)).length;
+  if (!confirm(`לשחזר ${live} קלפים מהקובץ? קלפים שקיימים גם בקובץ וגם כאן יוחלפו בגרסה מהקובץ.`)) return;
+  const now = Date.now();
+  keys.forEach(k => { const c = src[k]; cards[k] = c.del ? { del: true, t: now } : { name: c.name || '', img: c.img || '', t: now }; });
+  dirty.clear(); persist();
+  data.forEach((_, i) => renderCard(i));
+  keys.forEach(pushCard);
+  status(`שוחזרו ${live} קלפים ✓`);
+};
 
 /* transfer from the old version in Claude */
 $('importBtn').onclick = async () => {
