@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
+<script src="store.js"></script>
 <title>קלפי ABC נינג'גו</title>
 <style>
   :root { --primary:#d32f2f; --dark:#212121; --gold:#ffb300; --bg:#f5f5f5; }
@@ -148,11 +149,13 @@ function speak(text){
    cards = { 'card_3': {name, img, t},  'card_3_1': {...}, 'card_3_2': {...}, ... }
    'card_i' is the first tab of letter i, 'card_i_n' are extra tabs. A deleted tab is kept as {del:true, t}
    so that the deletion also reaches the other devices. */
-function loadAll(){ try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ return {}; } }
-let cards = loadAll();
-function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify(cards)); return true; }
-  catch(e){ status('אין מקום במכשיר. מחק תמונה או השתמש בתמונה קטנה יותר.'); return false; }
+let cards = {};   // filled by ABCStore.load() before the cards are built (see the end of the script)
+/* save to the device: small data in localStorage, pictures in IndexedDB (store.js). keys = only these cards; none = all */
+let persistChain = Promise.resolve();
+function persist(keys){
+  const ks = keys ? [...keys] : null;
+  persistChain = persistChain.then(() => ABCStore.save(cards, ks)).catch(e => { console.error(e); status('השמירה במכשיר נכשלה: ' + (e && e.message || e)); });
+  return true;
 }
 const letterOf = key => parseInt(key.split('_')[1], 10);
 const numOf = key => parseInt(key.split('_')[2] || '0', 10);
@@ -170,13 +173,17 @@ function keysOf(i){ // live tabs of letter i, in order; always at least one
 }
 const active = {}; // letter index -> key of the open tab
 
-/* ---------- build cards ---------- */
+/* ---------- build cards (after the device storage is loaded) ---------- */
 const grid = $('cardsGrid');
-data.forEach((item, i) => {
-  const card = document.createElement('div');
-  card.className = 'card'; card.id = 'card_' + i;
-  grid.appendChild(card);
-  renderCard(i);
+let storeReady = false;
+const storeLoaded = ABCStore.load().then(c => { cards = c || {}; }).catch(e => { console.error(e); status('לא הצלחתי לקרוא את הקלפים מהמכשיר.'); }).then(() => {
+  data.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'card'; card.id = 'card_' + i;
+    grid.appendChild(card);
+    renderCard(i);
+  });
+  storeReady = true;
 });
 
 function paneHTML(key){
@@ -345,7 +352,7 @@ function updateTabLabel(key){
 function addTab(i){
   const key = nextKey(i);
   cards[key] = { name:'', img:'', t: Date.now() };
-  active[i] = key; persist(); pushCard(key); renderCard(i);
+  active[i] = key; persist([key]); pushCard(key); renderCard(i);
   $('title_' + key).focus();
 }
 /* wipe the whole board: every picture, name and extra tab, on this device and in the account */
@@ -366,7 +373,7 @@ function deleteTab(key){
   const label = c.name || defaultName(key);
   if (!confirm('למחוק את הלשונית "' + (label || 'חדש') + '"' + (c.img ? ' כולל התמונה' : '') + '?')) return;
   cards[key] = { del:true, t: Date.now() };
-  dirty.delete(key); persist(); pushCard(key); renderCard(i);
+  dirty.delete(key); persist([key]); pushCard(key); renderCard(i);
 }
 
 /* ---------- events (one listener for the whole grid) ---------- */
@@ -462,7 +469,7 @@ function changed(key){ dirty.add(key); status('שומר…'); clearTimeout(saveT
 function flush(){
   const now = Date.now(), keys = [...dirty]; dirty.clear();
   keys.forEach(k => { if ($('pane_' + k)) cards[k] = { ...readPane(k), t: now }; });
-  if (persist()) status('נשמר ✓');
+  if (persist(keys)) status('נשמר ✓');
   keys.forEach(pushCard);
 }
 
@@ -508,7 +515,7 @@ $('restoreFile').onchange = async e => {
   if (!confirm(`לשחזר ${live} קלפים מהקובץ? קלפים שקיימים גם בקובץ וגם כאן יוחלפו בגרסה מהקובץ.`)) return;
   const now = Date.now();
   keys.forEach(k => { const c = src[k]; cards[k] = c.del ? { del: true, t: now } : { name: c.name || '', img: c.img || '', t: now }; });
-  dirty.clear(); persist();
+  dirty.clear(); persist(keys);
   data.forEach((_, i) => renderCard(i));
   keys.forEach(pushCard);
   status(`שוחזרו ${live} קלפים ✓`);
@@ -543,15 +550,16 @@ function pushCard(k){
   Z.saveItem(APP, k, v).catch(() => status('הסנכרון נכשל. השינוי נשמר במכשיר.'));
 }
 function onRemote(items){
+  if (!storeReady) { storeLoaded.then(() => onRemote(items)); return; }
   remote = items;
-  const touched = new Set();
+  const touched = new Set(), changedKeys = [];
   Object.keys(items).forEach(k => {
     if (!/^card_\d+(_\d+)?$/.test(k) || isNaN(letterOf(k)) || !data[letterOf(k)]) return;
     let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
     const l = cards[k];
-    if (r && (!l || (r.t || 0) > (l.t || 0))) { cards[k] = r; if (!dirty.has(k)) touched.add(letterOf(k)); }
+    if (r && (!l || (r.t || 0) > (l.t || 0))) { cards[k] = r; changedKeys.push(k); if (!dirty.has(k)) touched.add(letterOf(k)); }
   });
-  if (touched.size) { persist(); touched.forEach(renderCard); }
+  if (changedKeys.length) { persist(changedKeys); touched.forEach(renderCard); }
   if (!ready) { ready = true; Object.keys(cards).forEach(pushCard); } // first time: send what's newer here
 }
 function setSyncUI(){

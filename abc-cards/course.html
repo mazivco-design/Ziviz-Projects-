@@ -164,7 +164,7 @@ function playFeedback(ok){
 /* ---------- the content: words per SOUND (words.js) with pictures from the Ninjago wiki ----------
    An item: { letter, name, img (url) | emoji }. Pictures are looked up once per wiki page and cached on the device. */
 const data = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const KEY = 'ninjago_abc_v3', PKEY = 'ninjago_course_v1', IKEY = 'ninjago_wiki_img_v1';
+const PKEY = 'ninjago_course_v1', IKEY = 'ninjago_wiki_img_v1';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -186,6 +186,7 @@ async function wikiImages(titles){
       chunk.forEach(t => { if (!(t in imgCache)) imgCache[t] = ''; });
     } catch(e) { /* offline: leave unknown, try again next time */ }
   }
+  const ks = Object.keys(imgCache); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete imgCache[k]); // small cache of URLs only
   try { localStorage.setItem(IKEY, JSON.stringify(imgCache)); } catch(e) {}
 }
 function wordsOf(letters){

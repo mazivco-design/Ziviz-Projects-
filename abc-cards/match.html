@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<script src="store.js"></script>
 <title>משחק ABC נינג'גו – זוגות</title>
 <style>
   :root { --primary:#d32f2f; --dark:#212121; --gold:#ffb300; --bg:#f5f5f5; --green:#2e7d32; --blue:#1565c0; }
@@ -85,8 +86,7 @@ function speak(text, clear = true){
 }
 
 /* ---------- the pictures: every tab of every letter that has an image ---------- */
-let cards = {};
-try { cards = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) {}
+let cards = {}; let storeReady = false;
 function pool(){
   const out = [];
   Object.keys(cards).forEach(k => {
@@ -208,7 +208,7 @@ function finish(){
     ${all ? 'מושלם! כל הזוגות בלי טעויות!' : `כל הכבוד! <b>${score}</b> זוגות, עם ${mistakes} טעויות`}
     <br><br><button class="btn primary" type="button" onclick="start()">🔁 עוד פעם</button></div>`;
 }
-start();
+const storeLoaded = ABCStore.load().then(c => { cards = c || {}; }).catch(e => console.error(e)).then(() => { storeReady = true; start(); });
 
 /* ---------- keep the pictures fresh from the account (same data as the cards page) ---------- */
 function hook(){
@@ -216,14 +216,18 @@ function hook(){
   window.ZSync.onUser(u => {
     if (!u) return;
     window.ZSync.watchItems('abc-cards', items => {
-      let changed = false;
+      if (!storeReady) return storeLoaded.then(() => apply(items));
+      apply(items);
+    });
+    function apply(items){
+      let changed = false; const changedKeys = [];
       Object.keys(items).forEach(k => {
         let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
         const l = cards[k];
-        if (r && (!l || (r.t || 0) > (l.t || 0))) { cards[k] = r; changed = true; }
+        if (r && (!l || (r.t || 0) > (l.t || 0))) { cards[k] = r; changed = true; changedKeys.push(k); }
       });
-      if (changed) { try { localStorage.setItem(KEY, JSON.stringify(cards)); } catch(e) {} if (!rounds.length) start(); }
-    });
+      if (changed) { ABCStore.save(cards, changedKeys).catch(e => console.error(e)); if (!rounds.length) start(); }
+    }
   });
 }
 window.addEventListener('zsync-ready', hook); hook();
