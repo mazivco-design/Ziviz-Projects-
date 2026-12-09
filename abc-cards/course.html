@@ -118,18 +118,28 @@ const GAMES = [
 ];
 
 /* ---------- letter SOUNDS (not names) ----------
-   Real recordings will live in sounds/<letter>.mp3. Until they exist, the
-   browser voice says an approximation of the sound. */
+   Recordings live in sounds/ph/<sound>.mp3 (34 sounds). Letters that share a sound map to the same file.
+   If a file fails to load, the browser voice says an approximation. */
+const SOUND_FILE = { c:'k', q:'kw', ph:'f', ck:'k', wh:'w', tch:'ch', dge:'j', ng:'ing', nk:'ink' };
 const SOUND_TEXT = { a:'a', b:'buh', c:'kuh', d:'duh', e:'eh', f:'fff', g:'guh', h:'huh', i:'ih', j:'juh', k:'kuh', l:'lll', m:'mmm',
   n:'nnn', o:'o', p:'puh', q:'kwuh', r:'rrr', s:'sss', t:'tuh', u:'uh', v:'vvv', w:'wuh', x:'ks', y:'yuh', z:'zzz',
   sh:'shh', ph:'fff', th:'thh', ch:'chuh', ck:'kuh', ng:'ng', nk:'nk', wh:'wuh', tch:'chuh', dge:'juh' };
 const soundCache = {};
+let currentSound = null;
 function playLetterSound(letter, then){
-  if (soundCache[letter] === 'none') { speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); return; }
-  const a = new Audio('sounds/' + letter + '.mp3');
-  a.onended = () => { if (then) then(); };
-  a.onerror = () => { soundCache[letter] = 'none'; speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); };
+  const file = SOUND_FILE[letter] || letter;
+  if (speechSynthesis) speechSynthesis.cancel();
+  if (currentSound) { currentSound.pause(); currentSound = null; }
+  if (soundCache[file] === 'none') { speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); return; }
+  const a = new Audio('sounds/ph/' + file + '.mp3'); currentSound = a;
+  let done = false; const finish = () => { if (done) return; done = true; if (then) then(); };
+  a.onended = finish;
+  a.onerror = () => { if (done) return; done = true; soundCache[file] = 'none'; speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); };
   a.play().catch(() => a.onerror());
+}
+function playFeedback(ok){
+  const f = ok ? ['Great job!', 'Well done!', 'Excellent!'][Math.floor(Math.random() * 3)] : 'Try again.';
+  const a = new Audio('sounds/fb/fb_' + f.replace(/[^\w]+/g, '_') + '.mp3'); a.play().catch(() => {});
 }
 
 /* ---------- the cards' pictures and names (same data as the cards page) ---------- */
@@ -214,7 +224,7 @@ function renderMap(){
       <div class="best">${G.unknown ? 'עוד לא ידוע מה יש בקבוצה הזו' : open ? (sc ? 'הציון הטוב ביותר: ' + sc : 'עוד לא שיחקנו') : 'נפתח עם ציון מעל ' + PASS + ' בקבוצה הקודמת'}</div>
       <div class="lock">${done ? '✅' : open ? '' : '🔒'}</div>
     </div>`; }).join('') + `</div>
-    <div class="note">צלילי האותיות עדיין בקול של הדפדפן – ההקלטות יתווספו בהמשך.</div>`;
+    <div class="note">לחיצה על 🔊 ליד אות משמיעה את הצליל שלה, לא את השם.</div>`;
 }
 function renderGroup(g){
   const G = GROUPS[g - 1];
@@ -285,7 +295,7 @@ $('stage').addEventListener('click', e => {
     document.querySelectorAll('.choice').forEach(x => x.disabled = true);
     const name = q.name || q.letter;
     $('feedback').innerHTML = `<span class="word"><b>${esc(name.slice(0, 1))}</b>${esc(name.slice(1))}</span> ✓`;
-    playLetterSound(q.letter, () => speak(name));
+    playLetterSound(q.letter, () => { speak(name); setTimeout(() => playFeedback(true), 1200); });
     $('score').textContent = `${idx + 1} / ${round.length}  ·  ⭐ ${score}`;
     $('next').classList.add('show');
     setTimeout(() => { if (screen.name === 'game' && round[idx] === q) { idx++; nextQuestion(); } }, 2600);
