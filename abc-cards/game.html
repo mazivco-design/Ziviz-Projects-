@@ -81,7 +81,7 @@ function speak(text, clear = true){
   if (clear) speechSynthesis.cancel();
   text = text.trim();
   if (/^[A-Za-z]$/.test(text)) text = text.toLowerCase();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(window.sayable ? window.sayable(text) : text);
   u.lang = 'en-US'; u.rate = .88; u.pitch = 1.05;
   const v = getBestVoice(); if (v) u.voice = v;
   speechSynthesis.speak(u);
@@ -180,6 +180,7 @@ function hook(){
 }
 window.addEventListener('zsync-ready', hook); hook();
 </script>
+<script src="say.js"></script>
 <script src="../firebase-config.js"></script>
 <script type="module" src="../sync.js"></script>
 </body>

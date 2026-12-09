@@ -195,7 +195,7 @@ function getBestVoice(){
 function speak(text, clear = true){
   if (!text || !text.trim() || !('speechSynthesis' in window)) return;
   if (clear) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.trim());
+  const u = new SpeechSynthesisUtterance(window.sayable ? window.sayable(text.trim()) : text.trim());
   u.lang = 'en-US'; u.rate = .88; u.pitch = 1.05;
   const v = getBestVoice(); if (v) u.voice = v;
   speechSynthesis.speak(u);
@@ -427,6 +427,7 @@ function hook(){
 }
 window.addEventListener('zsync-ready', hook); hook();
 </script>
+<script src="say.js"></script>
 <script src="../firebase-config.js"></script>
 <script type="module" src="../sync.js"></script>
 </body>
