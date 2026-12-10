@@ -25,6 +25,16 @@
   .question { font-size:19px; font-weight:bold; color:#444; margin:0 0 10px; text-align:center; }
   #status { font-size:13px; color:#666; }
 
+  /* ---- parent mode ---- */
+  .parent-bar { margin-top:14px; display:flex; justify-content:center; }
+  .parent-bar.on { gap:12px; align-items:center; background:#fff3cd; border:2px solid #f0ad4e; border-radius:12px; padding:8px 14px; font-weight:bold; color:#8a5a00; }
+  .slide { position:relative; width:260px; height:44px; border-radius:22px; background:#eee; border:2px solid #ddd; direction:rtl; overflow:hidden; touch-action:none; user-select:none; }
+  .slide .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:13px; color:#999; padding-right:44px; pointer-events:none; }
+  .slide .knob { position:absolute; top:1px; right:2px; left:0; width:38px; height:38px; border-radius:50%; background:#fff; border:2px solid #bbb; display:flex; align-items:center; justify-content:center; font-size:18px; cursor:grab; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .slide.armed { background:#fff3cd; border-color:#f0ad4e; }
+  .slide.armed .knob { border-color:#f0ad4e; }
+  body.parent .top h1::after { content:' · מצב הורה'; font-size:13px; color:#8a5a00; }
+
   /* ---- players ---- */
   .players { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
   .player { background:#fff; border:2px solid #ddd; border-radius:12px; padding:8px 14px; font-size:17px; font-weight:bold; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
@@ -262,6 +272,7 @@ try { store = normalizeStore(JSON.parse(localStorage.getItem(PKEY) || 'null')); 
 function player(){ return store.players[store.current]; }
 function best(g, game){ return (player()['g' + g] || {})[game] || 0; }
 function setBest(g, game, score){
+  if (parentMode) return;
   const cur = best(g, game); if (score <= cur) return;
   const pl = player(); pl['g' + g] = pl['g' + g] || {}; pl['g' + g][game] = score; pl.t = Date.now();
   saveProgress();
@@ -299,7 +310,28 @@ function mergeRemoteStore(r){
 /* a group is open when the previous one was passed.
    TEMPORARY until the test exists: the best score of any game in the previous group counts as its test score. */
 function groupScore(g){ const p = player()['g' + g] || {}; return p.test || Math.max(0, ...GAMES.map(x => p[x.id] || 0)); }
-function isOpen(g){ return g === 1 || groupScore(g - 1) >= PASS; }
+/* parent / tester mode: everything open, nothing recorded. Device-only, entered with a slide-and-hold switch. */
+let parentMode = false; try { parentMode = sessionStorage.getItem('abc_parent') === '1'; } catch(e) {}
+function setParent(on){ parentMode = on; try { sessionStorage.setItem('abc_parent', on ? '1' : '0'); } catch(e) {} render(); }
+function isOpen(g){ return parentMode || g === 1 || groupScore(g - 1) >= PASS; }
+
+/* slide the knob to the far end and hold it there for a second → parent mode */
+function setupSlide(){
+  const track = $('slide'), knob = $('knob'); if (!track) return;
+  let startX = 0, x = 0, id = null, timer = null, max = 0;
+  const reset = () => { clearTimeout(timer); timer = null; knob.style.transition = 'left .2s'; knob.style.left = '0px'; track.classList.remove('armed'); };
+  knob.addEventListener('pointerdown', e => { id = e.pointerId; knob.setPointerCapture(id); startX = e.clientX; max = track.clientWidth - knob.offsetWidth - 6; knob.style.transition = 'none'; e.preventDefault(); });
+  knob.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    x = Math.max(0, Math.min(max, startX - e.clientX)); // RTL page: drag towards the left
+    knob.style.left = (-x) + 'px';
+    const atEnd = x >= max - 2;
+    if (atEnd && !timer) { track.classList.add('armed'); timer = setTimeout(() => { id = null; setParent(true); }, 1000); }
+    if (!atEnd && timer) { clearTimeout(timer); timer = null; track.classList.remove('armed'); }
+  });
+  const up = e => { if (e.pointerId !== id) return; id = null; reset(); };
+  knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
+}
 
 /* ---------- screens ---------- */
 let screen = { name:'map' };
@@ -314,7 +346,8 @@ function applyTheme(){
   r.setProperty('--ok', t.ok || '#2e7d32'); r.setProperty('--ok-bg', t.okBg || '#c8e6c9'); r.setProperty('--ok-bg2', t.okBg2 || '#e8f5e9');
 }
 function render(){
-  applyTheme(); window.scrollTo(0, 0); speechSynthesis && speechSynthesis.cancel();
+  applyTheme(); window.scrollTo(0, 0);
+  document.body.classList.toggle('parent', parentMode); speechSynthesis && speechSynthesis.cancel();
   $('score').textContent = ''; $('back').style.display = screen.name === 'map' ? 'none' : '';
   if (screen.name === 'map') return renderMap();
   if (screen.name === 'group') return renderGroup(screen.g);
@@ -337,7 +370,11 @@ function renderMap(){
       <div class="lock">${done ? '✅' : open ? '' : '🔒'}</div>
     </div>`; }).join('') + `</div>
     <div class="note">לחיצה על 🔊 ליד אות משמיעה את הצליל שלה, לא את השם.</div>
-    <div class="tools"><a href="cards.html">🃏 קלפי האותיות של נינג'אגו (כלי עריכה והדפסה)</a></div>`;
+    <div class="tools"><a href="cards.html">🃏 קלפי האותיות של נינג'אגו (כלי עריכה והדפסה)</a></div>
+    ${parentMode
+      ? `<div class="parent-bar on"><span>🔓 מצב הורה – הכול פתוח, ציונים לא נרשמים</span><button type="button" class="btn" data-parent-off="1">יציאה</button></div>`
+      : `<div class="parent-bar"><div class="slide" id="slide"><div class="knob" id="knob">🔒</div><span class="hint">גרור והחזק שנייה – מצב הורה</span></div></div>`}`;
+  if (!parentMode) setupSlide();
 }
 function renderGroup(g){
   const G = GROUPS[g - 1];
@@ -351,6 +388,7 @@ function renderGroup(g){
     </div>`; }).join('') + `</div>`;
 }
 $('stage').addEventListener('click', e => {
+  if (e.target.closest('[data-parent-off]')) return setParent(false);
   if (e.target.closest('[data-add-player]')) return addPlayer();
   if (e.target.closest('[data-edit-player]')) return editPlayer();
   const pb = e.target.closest('[data-player]'); if (pb) return switchPlayer(pb.dataset.player);
