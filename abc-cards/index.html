@@ -2,126 +2,222 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="referrer" content="no-referrer">
-<script src="store.js"></script>
-<title>קלפי ABC נינג'גו</title>
+<script src="say.js"></script>
+<script src="words.js"></script>
+<script src="basic-words.js"></script>
+<script src="worlds.js"></script>
+<title>מסלול האותיות</title>
 <style>
-  :root { --primary:#d32f2f; --dark:#212121; --gold:#ffb300; --bg:#f5f5f5; }
-  body { font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); margin:0; padding:20px; color:var(--dark); }
-  .controls-bar { max-width:1050px; margin:0 auto 25px auto; background:#fff; padding:15px 25px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.08);
-    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; }
-  .controls-bar h1 { margin:0; font-size:24px; color:var(--primary); }
-  .btn-group { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  button, .btn { background:var(--primary); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-size:15px; font-weight:bold; cursor:pointer; transition:.2s; text-decoration:none; font-family:inherit; }
-  button:hover, .btn:hover { background:#b71c1c; }
-  button.secondary, .btn.secondary { background:#555; }
-  button.secondary:hover, .btn.secondary:hover { background:#333; }
-  #syncBtn.on { background:#2e7d32; }
-  #status { font-size:13px; color:#666; min-width:9em; }
-  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:20px; max-width:1250px; margin:0 auto; align-items:start; }
-  .card { background:#fff; border:3px solid #222; border-radius:12px; padding:15px; box-shadow:0 4px 10px rgba(0,0,0,.05); display:flex; flex-direction:column; justify-content:space-between; position:relative; box-sizing:border-box; }
-  .card-header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #eee; padding-bottom:10px; }
-  .letters-group { display:flex; align-items:center; gap:8px; direction:ltr; }
-  .letter-box { font-size:26px; font-weight:900; font-family:'Courier New',monospace; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; transition:transform .1s,background .2s; user-select:none; }
-  .letter-box:hover { transform:scale(1.08); }
-  .letter-upper { background:#fff3e0; border:2px solid var(--gold); color:#e65100; }
-  .letter-lower { background:#e8f5e9; border:2px solid #66bb6a; color:#2e7d32; }
-  .ninjago-name-container { display:flex; align-items:center; gap:6px; direction:ltr; }
-  .ninjago-name { font-size:18px; font-weight:bold; color:var(--primary); outline:none; min-width:70px; display:inline-block; }
-  .ninjago-name:empty::before { content:'name...'; color:#bbb; font-weight:normal; }
-  .ninjago-name:focus { border-bottom:2px solid var(--gold); }
-  .action-icon-btn { background:#f0f0f0; border:1px solid #ccc; border-radius:6px; padding:4px 7px; cursor:pointer; font-size:14px; color:#222; text-decoration:none; }
-  .action-icon-btn:hover { background:#e0e0e0; }
-  .image-container { width:100%; height:205px; border:2px dashed #bbb; border-radius:8px; margin:12px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; background:#fafafa; overflow:hidden; outline:none; cursor:pointer; }
-  .image-container:focus, .image-container.dragover { border-color:var(--primary); background:#fff8e1; }
-  .image-container.pasting { border:3px solid var(--primary); background:#fff8e1; caret-color:transparent; -webkit-user-select:text; user-select:text; }
-  .image-container img { width:100%; height:100%; object-fit:contain; background:#fff; }
-  .delete-img-btn { position:absolute; top:8px; left:8px; background:rgba(211,47,47,.9); color:#fff; border:none; border-radius:50%; width:28px; height:28px; padding:0; font-size:13px; display:flex; align-items:center; justify-content:center; z-index:5; }
-  .image-placeholder-text { font-size:13px; color:#777; text-align:center; line-height:1.5; padding:10px; pointer-events:none; }
-  .img-toolbar { position:absolute; bottom:6px; background:rgba(255,255,255,.94); padding:3px 10px; border-radius:6px; display:flex; gap:8px; font-size:11px; border:1px solid #ddd; z-index:4; }
-  .img-toolbar a, .img-toolbar span { color:#333; text-decoration:none; cursor:pointer; font-weight:bold; }
-  .tabbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; direction:ltr; margin-bottom:10px; }
-  .tab { display:flex; align-items:center; gap:4px; background:#eee; border:2px solid #ddd; border-radius:8px 8px 0 0; padding:5px 10px; font-size:14px; font-weight:bold; color:#444; cursor:pointer; user-select:none; max-width:160px; }
-  .tab span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tab.active { background:#fff3e0; border-color:var(--gold); color:#e65100; }
-  .tab .x { font-size:11px; color:#999; padding:0 2px; border-radius:4px; }
-  .tab .x:hover { background:#ffcdd2; color:#b71c1c; }
-  .tab.add { background:#e8f5e9; border-color:#66bb6a; color:#2e7d32; font-size:18px; line-height:1; padding:3px 10px; }
-  .pane { display:none; }
-  .search-row { display:flex; gap:6px; align-items:center; margin-top:8px; direction:ltr; }
-  .search-row input { flex:1; min-width:0; border:1px solid #ccc; border-radius:8px; padding:7px 10px; font-size:15px; outline:none; }
-  .search-row input:focus { border-color:var(--primary); }
-  .search-row button { padding:7px 12px; font-size:14px; }
-  .results { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-top:8px; }
-  .results:empty { display:none; }
-  .results img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; border:2px solid #ddd; cursor:pointer; background:#f3f3f3; display:block; }
-  .results img:hover { border-color:var(--primary); transform:scale(1.04); }
-  .results .more { grid-column:1 / -1; }
-  .results .more button { width:100%; background:#555; font-size:13px; padding:6px; }
-  .search-msg { font-size:12px; color:#777; margin-top:4px; }
-  .search-msg:empty { display:none; }
-  .pane.active { display:block; }
-  #importBox { max-width:1050px; margin:0 auto 20px; background:#fff; border-radius:12px; padding:15px 25px; box-shadow:0 4px 12px rgba(0,0,0,.08); display:none; }
-  #importBox.open { display:block; }
-  #importBox textarea { width:100%; box-sizing:border-box; min-height:90px; font-size:14px; }
-  @media print {
-    body { background:#fff; padding:0; }
-    .controls-bar, #importBox, .img-toolbar, .action-icon-btn, .image-placeholder-text, .delete-img-btn, .search-row, .results, .search-msg { display:none !important; }
-    .cards-grid { grid-template-columns:1fr 1fr; gap:15mm; width:100%; }
-    .tabbar { display:none !important; }
-    .card { display:contents; }
-    .pane { display:block !important; break-inside:avoid; border:2px solid #000; border-radius:12px; padding:15px; height:125mm; box-sizing:border-box; }
-    .pane .image-container { height:95mm; }
-  }
+  :root { --primary:#d32f2f; --dark:#212121; --gold:#ffb300; --bg:#f5f5f5; --green:#2e7d32; --blue:#1565c0; }
+  * { box-sizing:border-box; }
+  html, body { overscroll-behavior:none; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); margin:0; padding:14px; padding-top:calc(14px + env(safe-area-inset-top)); color:var(--dark); }
+  .top { width:100%; max-width:860px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .top h1 { margin:0; font-size:20px; color:var(--primary); }
+  .btn { background:#555; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-size:15px; font-weight:bold; cursor:pointer; text-decoration:none; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .btn.primary { background:var(--primary); }
+  .btn.green { background:var(--green); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .score { font-size:17px; font-weight:bold; color:#444; direction:ltr; }
+  .stage { width:100%; max-width:860px; margin:10px auto 0; background:#fff; border:3px solid #222; border-radius:16px; padding:14px; }
+  .question { font-size:19px; font-weight:bold; color:#444; margin:0 0 10px; text-align:center; }
+  #status { font-size:13px; color:#666; }
+
+  /* ---- world picker & tools ---- */
+  .worlds { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:12px; font-size:15px; color:#666; }
+  .world { background:#fff; border:2px solid #ddd; border-radius:20px; padding:6px 14px; font-size:15px; font-weight:bold; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .world.on { border-color:var(--green); background:#e8f5e9; color:var(--green); }
+  .tools { text-align:center; margin-top:14px; font-size:14px; }
+  .tools a { color:#777; text-decoration:none; border:1px solid #ddd; border-radius:8px; padding:4px 10px; }
+
+  /* ---- map of the groups ---- */
+  .groups { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+  .group { border:3px solid var(--gold); background:#fff8e1; border-radius:14px; padding:12px 12px 12px 44px; cursor:pointer; -webkit-tap-highlight-color:transparent; position:relative; }
+  .group.locked { border-color:#ccc; background:#f3f3f3; color:#999; cursor:default; }
+  .group.done { border-color:var(--green); background:#e8f5e9; }
+  .group .num { font-size:13px; color:#888; }
+  .group .letters { display:flex; flex-wrap:wrap; gap:6px; direction:ltr; margin:6px 0; }
+  .group .letters span { font-family:'Courier New',monospace; font-size:24px; font-weight:900; color:#e65100; background:#fff; border:2px solid var(--gold); border-radius:8px; padding:0 8px; line-height:1.3; }
+  .group.locked .letters span { color:#aaa; border-color:#ddd; background:#f8f8f8; }
+  .group .lock { position:absolute; top:34px; left:12px; font-size:22px; }
+  .group .best { font-size:13px; color:#555; }
+
+  /* ---- list of games inside a group ---- */
+  .games { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .game { border:2px solid #ddd; border-radius:12px; padding:12px; background:#fafafa; display:flex; align-items:center; gap:10px; }
+  .game.ready { border-color:var(--gold); background:#fff8e1; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .game .ic { font-size:28px; }
+  .game .nm { font-weight:bold; font-size:16px; }
+  .game .sub { font-size:12px; color:#777; }
+  .game .bst { margin-right:auto; font-size:14px; font-weight:bold; color:var(--green); white-space:nowrap; }
+
+  /* ---- memory game ---- */
+  .mem { display:grid; gap:10px; direction:ltr; margin:0 auto; max-width:760px; }
+  .mcard { aspect-ratio:1; perspective:600px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .mcard .in { position:relative; width:100%; height:100%; transition:transform .35s; transform-style:preserve-3d; }
+  .mcard.open .in { transform:rotateY(180deg); }
+  .mcard .f { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .mcard .back { background:var(--primary); border:3px solid #9a0007; color:#fff; font-size:34px; }
+  .mcard .front { transform:rotateY(180deg); background:#fff; border:3px solid var(--gold); }
+  .mcard .front.letter { font-family:'Courier New',monospace; font-size:min(12vw,64px); font-weight:900; color:#e65100; background:#fff3e0; }
+  .mcard .front img { width:100%; height:100%; object-fit:contain; }
+  .mcard.done .front { border-color:var(--green); background:#e8f5e9; }
+  .mcard.done { pointer-events:none; }
+  .mcard.wrong .front { border-color:#b71c1c; background:#ffcdd2; }
+  .mem-info { display:flex; justify-content:center; gap:18px; margin-top:10px; font-size:16px; font-weight:bold; color:#555; }
+
+  /* ---- the "opening sound" game ---- */
+  .picture { width:100%; height:clamp(150px, calc(100dvh - 440px), 360px); border-radius:12px; background:#fafafa; border:2px dashed #ccc; display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 10px; }
+  .picture img { width:100%; height:100%; object-fit:contain; }
+  .picture .emoji { font-size:min(30vh,160px); line-height:1; }
+  .word-only { font-size:36px !important; font-weight:900; color:#e65100; font-family:'Courier New',monospace; }
+  .mcard .emoji { font-size:min(9vw,56px); line-height:1; }
+  .mcard .word-only { font-size:18px !important; }
+  .choices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; width:100%; direction:ltr; }
+  .opt { display:flex; flex-direction:column; gap:6px; }
+  .choice { font-size:48px; font-weight:900; font-family:'Courier New',monospace; height:84px; border-radius:14px; border:3px solid var(--gold); background:#fff3e0; color:#e65100; cursor:pointer; transition:transform .1s; user-select:none; -webkit-tap-highlight-color:transparent; width:100%; }
+  .choice:active { transform:scale(.95); }
+  .choice.right { background:#c8e6c9; border-color:var(--green); color:var(--green); }
+  .choice.wrong { background:#ffcdd2; border-color:#b71c1c; color:#b71c1c; animation:shake .35s; opacity:.6; pointer-events:none; }
+  .choice:disabled { pointer-events:none; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .say { background:#f0f0f0; border:2px solid #ccc; border-radius:10px; font-size:20px; height:40px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .say:active { background:#ddd; }
+  .say-word { font-size:22px; height:44px; padding:0 20px; border-radius:12px; display:flex; align-items:center; gap:8px; margin:0 auto 10px; }
+  .feedback { min-height:30px; font-size:22px; font-weight:bold; color:var(--green); direction:ltr; text-align:center; }
+  .feedback .word { font-size:38px; font-weight:900; letter-spacing:1px; color:#333; }
+  .feedback .word b { color:#e65100; font-size:52px; background:#fff3e0; border:3px solid var(--gold); border-radius:12px; padding:0 8px; margin-right:2px; }
+  .next { visibility:hidden; display:block; margin:8px auto 0; }
+  .next.show { visibility:visible; }
+  .end { text-align:center; font-size:22px; line-height:1.6; padding:10px 0; }
+  .end .big { font-size:48px; }
+  .empty { text-align:center; color:#666; font-size:17px; line-height:1.7; padding:30px 10px; }
+  .note { font-size:13px; color:#777; text-align:center; margin-top:10px; }
+  @media (max-width:520px) { .choice { font-size:38px; height:70px; } .choices { gap:8px; } .feedback .word { font-size:28px; } .feedback .word b { font-size:40px; } }
 </style>
 </head>
 <body>
 
-<div class="controls-bar">
-  <div>
-    <h1>קלפי ABC נינג'גו 🔊</h1>
-    <small>הכול נשמר אוטומטית. חפש תמונה בוויקי של נינג'גו מתחת לכל קלף ולחץ עליה – או הדבק/גרור. (+) להוספת דמויות לאות.</small>
-  </div>
-  <div class="btn-group">
-    <span id="status" role="status"></span>
-    <button id="syncBtn" type="button" hidden>☁️ התחבר לסנכרון</button>
-    <a class="btn" href="course.html" style="background:#2e7d32">🥷 מסלול האותיות</a>
-    <a class="btn" href="game.html">🎮 משחק: תמונה לאות</a>
-    <a class="btn" href="match.html">🧩 משחק: זוגות</a>
-    <button class="secondary" type="button" id="backupBtn" title="שומר קובץ עם כל הקלפים והתמונות">💾 גיבוי לקובץ</button>
-    <button class="secondary" type="button" onclick="document.getElementById('restoreFile').click()" title="טוען קובץ גיבוי">📂 שחזור מקובץ</button>
-    <input type="file" id="restoreFile" accept="application/json,.json" style="display:none">
-    <button class="secondary" type="button" onclick="document.getElementById('importBox').classList.toggle('open')">📥 העברה מהגרסה הישנה</button>
-    <button class="secondary" type="button" onclick="window.print()">🖨️ הדפס קלפים</button>
-    <button class="secondary" type="button" id="clearAllBtn" title="מחק את כל התמונות, השמות והלשוניות">🗑️ נקה הכול</button>
-    <a class="btn secondary" href="../">כל הפרויקטים</a>
+<div class="top">
+  <h1 id="title">🥷 מסלול האותיות</h1>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+    <span id="status"></span>
+    <span class="score" id="score"></span>
+    <button class="btn" id="back" type="button" style="display:none">⬅️ חזרה</button>
   </div>
 </div>
 
-<div id="importBox">
-  <p style="margin-top:0">בגרסה הישנה (ב-Claude) לחץ <b>"העתק להעברה"</b>, ואז הדבק כאן ולחץ <b>"טען"</b>. קלפים שכבר מילאת כאן לא יידרסו אם הם ריקים בגרסה הישנה.</p>
-  <textarea id="importText" placeholder="הדבק כאן…"></textarea>
-  <p><button type="button" id="importBtn">טען</button></p>
-</div>
-
-<div class="cards-grid" id="cardsGrid"></div>
+<div class="stage" id="stage"></div>
 
 <script>
-const data = [
-  { upper:'A', lower:'a', name:'Airjitzu' }, { upper:'B', lower:'b', name:'Borg' }, { upper:'C', lower:'c', name:'Cole' },
-  { upper:'D', lower:'d', name:'Dareth' }, { upper:'E', lower:'e', name:'Elemental Masters' }, { upper:'F', lower:'f', name:'First Spinjitzu Master' },
-  { upper:'G', lower:'g', name:'Garmadon' }, { upper:'H', lower:'h', name:'Harumi' }, { upper:'I', lower:'i', name:'Ice Dragon' },
-  { upper:'J', lower:'j', name:'Jay' }, { upper:'K', lower:'k', name:'Kai' }, { upper:'L', lower:'l', name:'Lloyd' },
-  { upper:'M', lower:'m', name:'Misako' }, { upper:'N', lower:'n', name:'Nya' }, { upper:'O', lower:'o', name:'Overlord' },
-  { upper:'P', lower:'p', name:'Pixal' }, { upper:'Q', lower:'q', name:'Quiet One' }, { upper:'R', lower:'r', name:'Ronin' },
-  { upper:'S', lower:'s', name:'Spinjitzu' }, { upper:'T', lower:'t', name:'Tournament of Elements' }, { upper:'U', lower:'u', name:'Ultra Dragon' },
-  { upper:'V', lower:'v', name:'Vex' }, { upper:'W', lower:'w', name:'Wu' }, { upper:'X', lower:'x', name:'Samurai X' },
-  { upper:'Y', lower:'y', name:'Yang' }, { upper:'Z', lower:'z', name:'Zane' }
+/* =====================================================================
+   THE COURSE
+   Seven groups of letters in phonics order (not alphabetical), so that
+   words can be read from the start. Each group has the same set of games
+   and a final test; the next group opens with a test score above 80.
+   ===================================================================== */
+const GROUPS = [
+  { id:1, letters:['a','b','e','g','n','p'] },
+  { id:2, letters:['c','d','h','s','m','t'] },
+  { id:3, letters:['f','i','o','k','r','w'] },
+  { id:4, letters:['l','u','j','v','y','x'] },
+  { id:5, letters:['q','z','sh','ph','th','ch'] },
+  { id:6, letters:['ck','ng','nk','wh','tch','dge'] }
 ];
-const KEY = 'ninjago_abc_v3';
+const PASS = 80;
+
+/* the games of every group – only the ones with a page are playable for now */
+const GAMES = [
+  { id:'memory',    ic:'🃏', nm:'זיכרון: אות ותמונה', sub:'מוצאים זוג של אות ותמונה', play: playMemoryGame },
+  { id:'sound',     ic:'🔊', nm:'הצליל הפותח', sub:'תמונה – ובאיזו אות המילה מתחילה?', play: playSoundGame },
+  { id:'case',      ic:'Aa', nm:'זיכרון: אות גדולה וקטנה' },
+  { id:'write',     ic:'✍️', nm:'כתיבת אות עם האצבע' },
+  { id:'read',      ic:'👆', nm:'קריאת מילים' },
+  { id:'path',      ic:'🛤️', nm:'מסלול מילים' },
+  { id:'heard',     ic:'👂', nm:'מה שמעתי' },
+  { id:'flip',      ic:'🔄', nm:'כרטיס מילה' },
+  { id:'missing',   ic:'_',  nm:'השלמת אות חסרה' },
+  { id:'pick',      ic:'🖼️', nm:'שומעים מילה, בוחרים תמונה' },
+  { id:'story',     ic:'📖', nm:'סיפור קצר' },
+  { id:'ladder',    ic:'📶', nm:'קריאה מדורגת' },
+  { id:'test',      ic:'🏁', nm:'מבחן מסכם' }
+];
+
+/* ---------- letter SOUNDS (not names) ----------
+   Recordings live in sounds/ph/<sound>.mp3 (34 sounds). Letters that share a sound map to the same file.
+   If a file fails to load, the browser voice says an approximation. */
+const SOUND_FILE = { c:'k', q:'kw', ph:'f', ck:'k', wh:'w', tch:'ch', dge:'j', ng:'ing', nk:'ink' };
+const SOUND_TEXT = { a:'a', b:'buh', c:'kuh', d:'duh', e:'eh', f:'fff', g:'guh', h:'huh', i:'ih', j:'juh', k:'kuh', l:'lll', m:'mmm',
+  n:'nnn', o:'o', p:'puh', q:'kwuh', r:'rrr', s:'sss', t:'tuh', u:'uh', v:'vvv', w:'wuh', x:'ks', y:'yuh', z:'zzz',
+  sh:'shh', ph:'fff', th:'thh', ch:'chuh', ck:'kuh', ng:'ng', nk:'nk', wh:'wuh', tch:'chuh', dge:'juh' };
+const soundCache = {};
+let currentSound = null;
+function playLetterSound(letter, then){
+  const file = SOUND_FILE[letter] || letter;
+  if (speechSynthesis) speechSynthesis.cancel();
+  if (currentSound) { currentSound.pause(); currentSound = null; }
+  if (soundCache[file] === 'none') { speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); return; }
+  const a = new Audio('sounds/ph/' + file + '.mp3'); currentSound = a;
+  let done = false; const finish = () => { if (done) return; done = true; if (then) then(); };
+  a.onended = finish;
+  a.onerror = () => { if (done) return; done = true; soundCache[file] = 'none'; speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); };
+  a.play().catch(() => a.onerror());
+}
+function playFeedback(ok){
+  const f = ok ? ['Great job!', 'Well done!', 'Excellent!'][Math.floor(Math.random() * 3)] : 'Try again.';
+  const a = new Audio('sounds/fb/fb_' + f.replace(/[^\w]+/g, '_') + '.mp3'); a.play().catch(() => {});
+}
+
+/* ---------- the content: words per SOUND (words.js) with pictures from the Ninjago wiki ----------
+   An item: { letter, name, img (url) | emoji }. Pictures are looked up once per wiki page and cached on the device. */
+const data = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const PKEY = 'ninjago_course_v1', IKEY = 'ninjago_wiki_img_v1';
 const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function status(t){ $('status').textContent = t; }
+
+let imgCache = {};
+try { imgCache = JSON.parse(localStorage.getItem(IKEY) || '{}') || {}; } catch(e) {}
+const WIKI = 'https://ninjago.fandom.com/api.php?format=json&origin=*&';
+async function wikiImages(titles){
+  const need = [...new Set(titles)].filter(t => !(t in imgCache));
+  for (let i = 0; i < need.length; i += 20) {
+    const chunk = need.slice(i, i + 20);
+    try {
+      const d = await fetch(WIKI + 'action=query&redirects=1&prop=pageimages&piprop=original&titles=' + encodeURIComponent(chunk.join('|'))).then(r => r.json());
+      const back = {}; ((d.query || {}).normalized || []).concat((d.query || {}).redirects || []).forEach(x => { back[x.to] = back[x.from] || x.from; });
+      Object.values((d.query || {}).pages || {}).forEach(pg => {
+        const title = back[pg.title] || pg.title; imgCache[title] = pg.original ? pg.original.source : '';
+      });
+      chunk.forEach(t => { if (!(t in imgCache)) imgCache[t] = ''; });
+    } catch(e) { /* offline: leave unknown, try again next time */ }
+  }
+  const ks = Object.keys(imgCache); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete imgCache[k]); // small cache of URLs only
+  try { localStorage.setItem(IKEY, JSON.stringify(imgCache)); } catch(e) {}
+}
+function world(){ return window.WORLDS[progress.world] || window.WORLDS[window.DEFAULT_WORLD]; }
+function setWorld(id){
+  if (!window.WORLDS[id] || progress.world === id) return;
+  progress.world = id; progress.t = Date.now(); saveProgress(); render();
+}
+function wordsOf(letters){
+  const out = [], W = world().words;
+  letters.forEach(L => (W[L] || []).forEach(x => out.push({ letter:L, name:x.w, wiki:x.wiki || '', emoji:x.emoji || '' })));
+  return out;
+}
+async function withPictures(items){
+  await wikiImages(items.filter(x => x.wiki).map(x => x.wiki));
+  items.forEach(x => { x.img = x.wiki ? (imgCache[x.wiki] || '') : ''; });
+  return items.filter(x => x.img || x.emoji || true); // a word without a picture still shows as text
+}
+function pictureHTML(x, cls){
+  if (x.img) return `<img src="${x.img}" alt="" referrerpolicy="no-referrer">`;
+  if (x.emoji) return `<span class="${cls || 'emoji'}">${x.emoji}</span>`;
+  return `<span class="${cls || 'emoji'} word-only">${esc(x.name)}</span>`;
+}
 
 /* ---------- voice ---------- */
 let voices = [];
@@ -134,455 +230,247 @@ function getBestVoice(){
       || voices.find(v => v.lang.startsWith('en') && /Google|Microsoft|Samantha/.test(v.name))
       || voices.find(v => v.lang.startsWith('en')) || null;
 }
-function speak(text){
+function speak(text, clear = true){
   if (!text || !text.trim() || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  text = text.trim();
-  if (/^[A-Za-z]$/.test(text)) text = text.toLowerCase(); // a single letter: say its name only, without "capital"
-  const u = new SpeechSynthesisUtterance(window.sayable ? window.sayable(text) : text);
+  if (clear) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(window.sayable ? window.sayable(text.trim()) : text.trim());
   u.lang = 'en-US'; u.rate = .88; u.pitch = 1.05;
   const v = getBestVoice(); if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 
-/* ---------- saved state ----------
-   cards = { 'card_3': {name, img, t},  'card_3_1': {...}, 'card_3_2': {...}, ... }
-   'card_i' is the first tab of letter i, 'card_i_n' are extra tabs. A deleted tab is kept as {del:true, t}
-   so that the deletion also reaches the other devices. */
-let cards = {};   // filled by ABCStore.load() before the cards are built (see the end of the script)
-/* save to the device: small data in localStorage, pictures in IndexedDB (store.js). keys = only these cards; none = all */
-let persistChain = Promise.resolve();
-function persist(keys){
-  const ks = keys ? [...keys] : null;
-  persistChain = persistChain.then(() => ABCStore.save(cards, ks)).catch(e => { console.error(e); status('השמירה במכשיר נכשלה: ' + (e && e.message || e)); });
-  return true;
+/* ---------- progress: best score per game per group ----------
+   progress = { g1:{ sound:90, test:85 }, g2:{...} }  – kept on the device and in the account */
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch(e) {}
+if (progress.g7 && !progress.g6) { progress.g6 = progress.g7; delete progress.g7; }
+function best(g, game){ return (progress['g' + g] || {})[game] || 0; }
+function setBest(g, game, score){
+  const cur = best(g, game); if (score <= cur) return;
+  progress['g' + g] = progress['g' + g] || {}; progress['g' + g][game] = score; progress.t = Date.now();
+  saveProgress();
 }
-const letterOf = key => parseInt(key.split('_')[1], 10);
-const numOf = key => parseInt(key.split('_')[2] || '0', 10);
-const isKeyOf = (key, i) => key === 'card_' + i || key.startsWith('card_' + i + '_');
-function tabOf(key){ const c = cards[key] || {}; return { name:c.name||'', img:c.img||'', t:c.t||0, del:!!c.del }; }
-function defaultName(key){ return numOf(key) === 0 ? data[letterOf(key)].name : ''; }
-function nextKey(i){
-  let n = 0; Object.keys(cards).forEach(k => { if (isKeyOf(k, i)) n = Math.max(n, numOf(k)); });
-  return 'card_' + i + '_' + (n + 1);
+function saveProgress(){
+  try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {}
+  if (window.ZSync && window.ZSync.user) window.ZSync.saveItem('abc-cards', 'course_progress', JSON.stringify(progress)).catch(() => {});
 }
-function keysOf(i){ // live tabs of letter i, in order; always at least one
-  const out = Object.keys(cards).filter(k => isKeyOf(k, i) && !cards[k].del).sort((a, b) => numOf(a) - numOf(b));
-  if (!out.length) out.push(cards['card_' + i] ? nextKey(i) : 'card_' + i);
-  return out;
-}
-const active = {}; // letter index -> key of the open tab
+/* a group is open when the previous one was passed.
+   TEMPORARY until the test exists: the best score of any game in the previous group counts as its test score. */
+function groupScore(g){ const p = progress['g' + g] || {}; return p.test || Math.max(0, ...GAMES.map(x => p[x.id] || 0)); }
+function isOpen(g){ return g === 1 || groupScore(g - 1) >= PASS; }
 
-/* ---------- build cards (after the device storage is loaded) ---------- */
-const grid = $('cardsGrid');
-let storeReady = false;
-const storeLoaded = ABCStore.load().then(c => { cards = c || {}; }).catch(e => { console.error(e); status('לא הצלחתי לקרוא את הקלפים מהמכשיר.'); }).then(() => {
-  data.forEach((item, i) => {
-    const card = document.createElement('div');
-    card.className = 'card'; card.id = 'card_' + i;
-    grid.appendChild(card);
-    renderCard(i);
-  });
-  storeReady = true;
+/* ---------- screens ---------- */
+let screen = { name:'map' };
+function show(s){ screen = s; render(); }
+$('back').onclick = () => { if (screen.name === 'game') show({ name:'group', g:screen.g }); else show({ name:'map' }); };
+
+function render(){
+  window.scrollTo(0, 0); speechSynthesis && speechSynthesis.cancel();
+  $('score').textContent = ''; $('back').style.display = screen.name === 'map' ? 'none' : '';
+  if (screen.name === 'map') return renderMap();
+  if (screen.name === 'group') return renderGroup(screen.g);
+  if (screen.name === 'game') return GAMES.find(x => x.id === screen.game).play(screen.g);
+}
+function renderMap(){
+  const w = world();
+  $('title').textContent = w.icon + ' מסלול האותיות';
+  $('stage').innerHTML = `<div class="worlds"><span>עולם:</span>` + Object.values(window.WORLDS).map(x =>
+      `<button type="button" class="world ${x.id === w.id ? 'on' : ''}" data-world="${x.id}">${x.icon} ${x.name}</button>`).join('') + `</div>
+    <p class="question">באיזו קבוצה אנחנו?</p><div class="groups">` + GROUPS.map(G => {
+    const open = isOpen(G.id), sc = groupScore(G.id), done = sc >= PASS;
+    return `<div class="group ${open ? '' : 'locked'} ${done ? 'done' : ''}" data-g="${G.id}">
+      <div class="num">קבוצה ${G.id}</div>
+      <div class="letters">${G.letters.map(l => '<span>' + l + '</span>').join('')}</div>
+      <div class="best">${open ? (sc ? 'הציון הטוב ביותר: ' + sc : 'עוד לא שיחקנו') : 'נפתח עם ציון מעל ' + PASS + ' בקבוצה הקודמת'}</div>
+      <div class="lock">${done ? '✅' : open ? '' : '🔒'}</div>
+    </div>`; }).join('') + `</div>
+    <div class="note">לחיצה על 🔊 ליד אות משמיעה את הצליל שלה, לא את השם.</div>
+    <div class="tools"><a href="cards.html">🃏 הקלפים שלי</a></div>`;
+}
+function renderGroup(g){
+  const G = GROUPS[g - 1];
+  $('title').textContent = `קבוצה ${g}:  ${G.letters.join(' ')}`;
+  $('stage').innerHTML = `<p class="question">מה משחקים?</p><div class="games">` + GAMES.map(x => {
+    const b = best(g, x.id);
+    return `<div class="game ${x.play ? 'ready' : ''}" ${x.play ? `data-game="${x.id}"` : ''}>
+      <div class="ic">${x.ic}</div>
+      <div><div class="nm">${x.nm}</div><div class="sub">${x.play ? (x.sub || '') : 'בקרוב'}</div></div>
+      ${b ? `<div class="bst">⭐ ${b}</div>` : ''}
+    </div>`; }).join('') + `</div>`;
+}
+$('stage').addEventListener('click', e => {
+  const wb = e.target.closest('[data-world]'); if (wb) return setWorld(wb.dataset.world);
+  const grp = e.target.closest('.group[data-g]'); if (grp) { const g = +grp.dataset.g; if (isOpen(g)) show({ name:'group', g }); return; }
+  const gm = e.target.closest('.game[data-game]'); if (gm) { show({ name:'game', g:screen.g, game:gm.dataset.game }); return; }
 });
 
-function paneHTML(key){
-  const item = data[letterOf(key)];
-  return `<div class="pane" id="pane_${key}" data-key="${key}">
-    <div class="card-header">
-      <div class="letters-group">
-        <div class="letter-box letter-upper" data-say="${item.upper}">${item.upper}</div>
-        <div class="letter-box letter-lower" data-say="${item.lower}">${item.lower}</div>
-      </div>
-      <div class="ninjago-name-container">
-        <span class="ninjago-name" id="title_${key}" contenteditable="true" data-name-of="${key}"></span>
-        <button class="action-icon-btn" type="button" data-say-el="title_${key}" title="השמע מילה">🔊</button>
-      </div>
-    </div>
-    <div class="image-container" id="img_wrap_${key}" tabindex="0" data-img-of="${key}" title="לחץ כאן והדבק תמונה, או גרור תמונה">
-      <button class="delete-img-btn" type="button" data-del-img="${key}" title="מחק תמונה">✕</button>
-      <img id="img_${key}" alt="">
-      <div class="image-placeholder-text" id="placeholder_${key}">לחץ כאן והדבק תמונה<br>או גרור תמונה 🖼️</div>
-      <div class="img-toolbar">
-        <a id="search_${key}" href="#" target="_blank" rel="noopener">🔍 חפש בגוגל</a>
-        <span>|</span>
-        <span data-paste-of="${key}" title="הדבק תמונה מהלוח">📋 הדבק</span>
-        <span>|</span>
-        <label for="file_${key}" style="cursor:pointer;font-weight:bold">📁 מהמכשיר</label>
-        <input type="file" id="file_${key}" accept="image/*" style="display:none" data-file-of="${key}">
-      </div>
-    </div>
-    <div class="search-row">
-      <input type="search" id="q_${key}" data-q-of="${key}" placeholder="חפש בוויקי של נינג'גו..." autocomplete="off" enterkeyhint="search">
-      <button type="button" data-search-btn="${key}">🔍 חפש</button>
-    </div>
-    <div class="results" id="res_${key}"></div>
-    <div class="search-msg" id="msg_${key}"></div>
+/* =====================================================================
+   GAME: memory – letter and picture
+   Face-down cards: for every letter of the group one letter card and one
+   picture card (a Ninjago picture whose name starts with that letter).
+   Turning a letter plays its SOUND, turning a picture says the name.
+   Score = pairs / tries (all pairs without a miss = 100).
+   ===================================================================== */
+let mem = null, curG = 1;
+async function playMemoryGame(g){
+  curG = g;
+  const G = GROUPS[g - 1], letters = G.letters;
+  $('title').textContent = `🃏 זיכרון: אות ותמונה – קבוצה ${g}`;
+  $('stage').innerHTML = '<div class="empty">טוען תמונות…</div>';
+  const items = await withPictures(wordsOf(letters));
+  if (screen.name !== 'game' || screen.game !== 'memory') return;
+  const pairs = letters.map(L => shuffle(items.filter(x => x.letter === L))[0]).filter(Boolean);
+  if (pairs.length < 3) { $('stage').innerHTML = '<div class="empty">אין עדיין מספיק מילים לקבוצה הזו.</div>'; return; }
+  const cards = shuffle(pairs.flatMap(p => [{ kind:'letter', letter:p.letter, name:p.name }, { kind:'pic', letter:p.letter, name:p.name, item:p }]));
+  mem = { cards, open:[], found:0, tries:0, total:pairs.length, lock:false };
+  const cols = cards.length <= 12 ? 4 : 5, rows = Math.ceil(cards.length / cols);
+  $('score').textContent = `0 / ${pairs.length}`;
+  $('stage').innerHTML = `<p class="question">הופכים שני קלפים – אות והתמונה שמתחילה בצליל שלה</p>
+    <div class="mem" style="grid-template-columns:repeat(${cols},1fr); max-width:min(760px, calc((100dvh - 230px) * ${cols} / ${rows}))">` + cards.map((c, i) => `
+      <div class="mcard" data-i="${i}"><div class="in">
+        <div class="f back">🥷</div>
+        <div class="f front ${c.kind}" ${c.kind === 'letter' && c.letter.length > 1 ? 'style="font-size:min(8vw,40px)"' : ''}>${c.kind === 'letter' ? c.letter : pictureHTML(c.item)}</div>
+      </div></div>`).join('') + `</div>
+    <div class="mem-info"><span id="memTries">ניסיונות: 0</span></div>`;
+}
+function memFlip(i){
+  const c = mem.cards[i], el = document.querySelector(`.mcard[data-i="${i}"]`);
+  if (mem.lock || el.classList.contains('open')) return;
+  el.classList.add('open'); mem.open.push(i);
+  if (c.kind === 'letter') playLetterSound(c.letter); else speak(c.name);
+  if (mem.open.length < 2) return;
+  const [a, b] = mem.open.map(j => mem.cards[j]), [ea, eb] = mem.open.map(j => document.querySelector(`.mcard[data-i="${j}"]`));
+  mem.tries++; $('memTries').textContent = 'ניסיונות: ' + mem.tries; mem.lock = true;
+  if (a.letter === b.letter && a.kind !== b.kind) {
+    mem.found++; $('score').textContent = `${mem.found} / ${mem.total}`;
+    setTimeout(() => {
+      ea.classList.add('done'); eb.classList.add('done'); mem.open = []; mem.lock = false;
+      const pic = a.kind === 'pic' ? a : b;
+      playLetterSound(pic.letter, () => speak(pic.name));
+      if (mem.found === mem.total) setTimeout(finishMemoryGame, 1800);
+    }, 700);
+  } else {
+    setTimeout(() => { ea.classList.add('wrong'); eb.classList.add('wrong'); }, 600);
+    setTimeout(() => { [ea, eb].forEach(x => x.classList.remove('open', 'wrong')); mem.open = []; mem.lock = false; }, 1500);
+  }
+}
+function finishMemoryGame(){
+  const pct = Math.round(100 * mem.total / mem.tries);
+  setBest(curG, 'memory', pct); playFeedback(true);
+  $('score').textContent = '';
+  const nextOpen = curG < GROUPS.length && isOpen(curG + 1);
+  $('stage').innerHTML = `<div class="end">
+    <div class="big">${pct === 100 ? '🏆' : pct >= PASS ? '🎉' : '💪'}</div>
+    ציון: <b>${pct}</b> &nbsp;(${mem.total} זוגות ב-${mem.tries} ניסיונות)
+    ${pct >= PASS && nextOpen ? '<br>קבוצה ' + (curG + 1) + ' פתוחה!' : ''}
+    <br><br>
+    <button class="btn primary" type="button" onclick="show({name:'game',g:curG,game:'memory'})">🔁 עוד פעם</button>
+    <button class="btn" type="button" onclick="show({name:'group',g:curG})">📋 למשחקים</button>
+    <button class="btn green" type="button" onclick="show({name:'map'})">🗺️ לקבוצות</button>
   </div>`;
 }
-function tabLabel(key){ return tabOf(key).name || defaultName(key) || 'חדש'; }
-function renderCard(i){
-  const keys = keysOf(i);
-  if (!keys.includes(active[i])) active[i] = keys[0];
-  const card = $('card_' + i);
-  card.innerHTML = `<div class="tabbar" id="tabs_${i}">` +
-    keys.map(k => `<div class="tab${k === active[i] ? ' active' : ''}" data-tab="${k}"><span>${esc(tabLabel(k))}</span><span class="x" data-del-tab="${k}" title="מחק לשונית">✕</span></div>`).join('') +
-    `<div class="tab add" data-add-tab="${i}" title="הוסף דמות או מושג לאות ${data[i].upper}">+</div></div>` +
-    keys.map(paneHTML).join('');
-  keys.forEach(fillPane);
-  $('pane_' + active[i]).classList.add('active');
-}
-function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function fillPane(key){
-  const c = tabOf(key), title = $('title_' + key), name = c.name || defaultName(key);
-  if (title.innerText !== name && document.activeElement !== title) title.innerText = name;
-  setImg(key, c.img);
-  updateSearch(key);
-}
-function setImg(key, src){
-  const img = $('img_' + key);
-  if (src) img.src = src; else img.removeAttribute('src');
-  img.style.display = src ? 'block' : 'none';
-  $('placeholder_' + key).style.display = src ? 'none' : 'block';
-  $('pane_' + key).querySelector('.delete-img-btn').style.display = src ? 'flex' : 'none';
-}
-function updateSearch(key){
-  const word = ($('title_' + key).innerText || '').trim();
-  const q = word ? 'lego ninjago ' + word : 'lego ninjago';
-  $('search_' + key).href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q);
-  const box = $('q_' + key);
-  if (box && !box.dataset.touched) box.value = word;
-}
 
-/* ---------- image search inside the card (Ninjago wiki on Fandom – free, no key) ----------
-   1st click: the character's own page – its main picture, then all its pictures (big first) –
-   followed by the main picture of other matching pages. "more": the pictures of the next matching page. */
-const WIKI = 'https://ninjago.fandom.com/api.php?format=json&origin=*&';
-const searchState = {}; // key -> { q, pages:[titles], pageIdx }
-const BAD_FILE = /icon|logo|emote|badge|button|banner|wordmark|sprite|map|flag|symbol|tcg|card\s*back/i;
-function wikiFetch(params){ return fetch(WIKI + params).then(r => r.json()); }
-function addResult(res, key, full, thumb, title){
-  if (!full || res.querySelector(`img[data-full="${CSS.escape(full)}"]`)) return false;
-  const im = document.createElement('img');
-  im.src = thumb || full; im.alt = ''; im.title = title || '';
-  im.dataset.full = full; im.dataset.thumb = thumb || full; im.dataset.pick = key; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
-  res.appendChild(im); return true;
+/* =====================================================================
+   GAME: the opening sound
+   A picture from the cards; the child picks the letter the name starts
+   with. Choices come from the group's own letters (plus earlier groups
+   when the group is small). The letter SOUND is played, never its name.
+   ===================================================================== */
+let round = [], idx = 0, score = 0, firstTry = true;
+async function playSoundGame(g){
+  curG = g;
+  const G = GROUPS[g - 1], letters = G.letters;
+  $('title').textContent = `🔊 הצליל הפותח – קבוצה ${g}`;
+  $('stage').innerHTML = '<div class="empty">טוען תמונות…</div>';
+  const items = await withPictures(wordsOf(letters));
+  if (screen.name !== 'game' || screen.game !== 'sound') return;
+  // one round = every letter of the group twice, with different words when there are enough
+  round = []; letters.forEach(L => { const ws = shuffle(items.filter(x => x.letter === L)); round.push(...ws.slice(0, 2)); });
+  round = shuffle(round); idx = 0; score = 0;
+  if (round.length < 2) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
+  nextQuestion();
 }
-function moreButton(res, key){
-  const w = document.createElement('div'); w.className = 'more';
-  w.innerHTML = '<button type="button" data-more="' + key + '">⬇️ עוד תמונות</button>'; res.appendChild(w);
+function choiceLetters(g, correct){
+  // the group's letters first; fill up from earlier groups if needed
+  let from = GROUPS[g - 1].letters.filter(l => l !== correct);
+  for (let i = g - 2; i >= 0 && from.length < 3; i--) from = from.concat(GROUPS[i].letters.filter(l => l !== correct && !from.includes(l)));
+  return shuffle([correct, ...shuffle(from).slice(0, 3)]);
 }
-/* all usable pictures of one wiki page, biggest first */
-async function pagePictures(title){
-  const d = await wikiFetch('action=query&redirects=1&generator=images&titles=' + encodeURIComponent(title) + '&gimlimit=50&prop=imageinfo&iiprop=url|size&iiurlwidth=300');
-  const out = [];
-  Object.values((d.query || {}).pages || {}).forEach(f => {
-    const ii = f.imageinfo && f.imageinfo[0]; if (!ii) return;
-    const name = f.title.replace(/^File:/, '');
-    if (!/\.(png|jpe?g|webp)$/i.test(name) || BAD_FILE.test(name)) return;
-    if ((ii.width || 0) < 150 || (ii.height || 0) < 150) return;
-    out.push({ full: ii.url, thumb: ii.thumburl, title: name, area: (ii.width || 0) * (ii.height || 0) });
-  });
-  return out.sort((x, y) => y.area - x.area);
+function nextQuestion(){
+  if (idx >= round.length) return finishSoundGame();
+  const q = round[idx]; firstTry = true; window.scrollTo(0, 0);
+  const choices = choiceLetters(curG, q.letter);
+  $('score').textContent = `${idx + 1} / ${round.length}  ·  ⭐ ${score}`;
+  $('stage').innerHTML = `
+    <div class="picture">${pictureHTML(q)}</div>
+    <button class="say say-word" type="button" data-say-word="1">🔊 <span>מה המילה?</span></button>
+    <p class="question">באיזה צליל מתחיל השם?</p>
+    <div class="choices">${choices.map(l => `<div class="opt">
+      <button class="choice" type="button" data-l="${l}" style="${l.length > 1 ? 'font-size:34px' : ''}">${l}</button>
+      <button class="say" type="button" data-say-letter="${l}" title="השמע את הצליל">🔊</button>
+    </div>`).join('')}</div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
+  $('next').onclick = () => { idx++; nextQuestion(); };
 }
-async function runSearch(key, more){
-  const box = $('q_' + key), res = $('res_' + key), msg = $('msg_' + key);
-  const q = (box.value || '').replace(/^lego\s+ninjago\s+/i, '').trim();
-  if (!q) { msg.textContent = 'כתוב מה לחפש.'; box.focus(); return; }
-  res.querySelectorAll('.more').forEach(n => n.remove());
-  msg.textContent = 'מחפש…';
-  try {
-    if (!more || !searchState[key] || searchState[key].q !== q) {
-      res.innerHTML = '';
-      // the page with exactly this name (follows redirects, e.g. "Wu" → "Master Wu") + pages matching the words
-      const [exact, found] = await Promise.all([
-        wikiFetch('action=query&redirects=1&titles=' + encodeURIComponent(q) + '&prop=pageimages&piprop=original|thumbnail&pithumbsize=300'),
-        wikiFetch('action=query&generator=search&gsrsearch=' + encodeURIComponent(q) + '&gsrlimit=12&gsrnamespace=0&prop=pageimages&piprop=original|thumbnail&pithumbsize=300')
-      ]);
-      const exactPage = Object.values((exact.query || {}).pages || {}).find(pg => pg.pageid > 0);
-      const pages = Object.values((found.query || {}).pages || {}).sort((x, y) => x.index - y.index);
-      const titles = [];
-      if (exactPage) titles.push(exactPage.title);
-      pages.forEach(pg => { if (!titles.includes(pg.title)) titles.push(pg.title); });
-      if (!titles.length) { msg.textContent = 'לא נמצא בוויקי של נינג\'גו. נסה שם אחר, או "חפש בגוגל".'; return; }
-      let n = 0;
-      if (exactPage && exactPage.original) n += addResult(res, key, exactPage.original.source, exactPage.thumbnail && exactPage.thumbnail.source, exactPage.title);
-      if (exactPage) (await pagePictures(exactPage.title)).forEach(pic => { n += addResult(res, key, pic.full, pic.thumb, pic.title); });
-      pages.forEach(pg => { if (pg.original) n += addResult(res, key, pg.original.source, pg.thumbnail && pg.thumbnail.source, pg.title); });
-      searchState[key] = { q, pages: titles, pageIdx: exactPage ? 1 : 0 };
-      msg.textContent = n ? '' : 'לדפים שנמצאו אין תמונות – לחץ "עוד תמונות".';
-      if (searchState[key].pageIdx < titles.length) moreButton(res, key);
-      return;
-    }
-    const st = searchState[key];
-    if (st.pageIdx >= st.pages.length) { msg.textContent = 'אין עוד תמונות.'; return; }
-    const title = st.pages[st.pageIdx++];
-    let n = 0;
-    (await pagePictures(title)).forEach(pic => { n += addResult(res, key, pic.full, pic.thumb, pic.title); });
-    msg.textContent = n ? '' : 'אין תמונות נוספות בדף ' + title + '.';
-    if (st.pageIdx < st.pages.length) moreButton(res, key);
-  } catch(e) {
-    msg.textContent = 'החיפוש נכשל: ' + (e.message || e);
+$('stage').addEventListener('click', e => {
+  if (screen.name !== 'game') return;
+  const mc = e.target.closest('.mcard'); if (mc && screen.game === 'memory') return memFlip(+mc.dataset.i);
+  const sl = e.target.closest('[data-say-letter]'); if (sl) return playLetterSound(sl.dataset.sayLetter);
+  const sw = e.target.closest('[data-say-word]'); if (sw) return speak(round[idx].name || round[idx].letter);
+  const b = e.target.closest('.choice'); if (!b) return;
+  const q = round[idx];
+  if (b.dataset.l === q.letter) {
+    if (firstTry) score++;
+    b.classList.add('right');
+    document.querySelectorAll('.choice').forEach(x => x.disabled = true);
+    const name = q.name || q.letter;
+    $('feedback').innerHTML = `<span class="word"><b>${esc(name.slice(0, 1))}</b>${esc(name.slice(1))}</span> ✓`;
+    playLetterSound(q.letter, () => { speak(name); setTimeout(() => playFeedback(true), 1200); });
+    $('score').textContent = `${idx + 1} / ${round.length}  ·  ⭐ ${score}`;
+    $('next').classList.add('show');
+    setTimeout(() => { if (screen.name === 'game' && round[idx] === q) { idx++; nextQuestion(); } }, 2600);
+  } else {
+    firstTry = false; b.classList.add('wrong'); playLetterSound(b.dataset.l);
   }
-}
-/* chosen picture: fetch it, shrink it and store it like a pasted one; if the site blocks us, keep the thumbnail */
-async function pickResult(key, full, thumb){
-  const msg = $('msg_' + key); msg.textContent = 'טוען תמונה…';
-  const toDataUrl = src => new Promise((ok, bad) => {
-    const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
-    im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); ok(c.toDataURL('image/png')); } catch(e) { bad(e); } };
-    im.onerror = () => bad(new Error('load')); im.src = src;
-  });
-  let src = '';
-  try { src = await toDataUrl(full); } catch(e) { try { src = await toDataUrl(thumb); } catch(e2) { src = thumb; } }
-  setImg(key, await shrink(src)); changed(key);
-  msg.textContent = ''; $('res_' + key).innerHTML = '';
-}
-function readPane(key){
-  const img = $('img_' + key), name = ($('title_' + key).innerText || '').trim();
-  return { img: img.style.display !== 'none' ? (img.getAttribute('src') || '') : '',
-           name: name && name !== defaultName(key) ? name : '' };
-}
-function updateTabLabel(key){
-  const t = $('tabs_' + letterOf(key)).querySelector(`[data-tab="${key}"] span`);
-  if (t) t.textContent = ($('title_' + key).innerText || '').trim() || defaultName(key) || 'חדש';
-}
-
-/* ---------- tabs ---------- */
-function addTab(i){
-  const key = nextKey(i);
-  cards[key] = { name:'', img:'', t: Date.now() };
-  active[i] = key; persist([key]); pushCard(key); renderCard(i);
-  $('title_' + key).focus();
-}
-/* wipe the whole board: every picture, name and extra tab, on this device and in the account */
-$('clearAllBtn').onclick = () => {
-  const filled = Object.keys(cards).filter(k => cards[k] && !cards[k].del && (cards[k].img || cards[k].name || numOf(k) > 0)).length;
-  if (!filled) return status('הלוח כבר ריק.');
-  if (!confirm('למחוק את כל הלוח? ' + filled + ' קלפים עם תמונות/שמות יימחקו, גם מהמכשירים האחרים.')) return;
-  if (!confirm('בטוח? אי אפשר לבטל את זה.')) return;
-  const now = Date.now();
-  Object.keys(cards).forEach(k => { cards[k] = numOf(k) === 0 ? { name:'', img:'', t: now } : { del:true, t: now }; });
-  dirty.clear(); persist();
-  data.forEach((_, i) => renderCard(i));
-  Object.keys(cards).forEach(pushCard);
-  status('הלוח נוקה ✓');
-};
-function deleteTab(key){
-  const i = letterOf(key), c = tabOf(key);
-  const label = c.name || defaultName(key);
-  if (!confirm('למחוק את הלשונית "' + (label || 'חדש') + '"' + (c.img ? ' כולל התמונה' : '') + '?')) return;
-  cards[key] = { del:true, t: Date.now() };
-  dirty.delete(key); persist([key]); pushCard(key); renderCard(i);
-}
-
-/* ---------- events (one listener for the whole grid) ---------- */
-grid.addEventListener('click', e => {
-  const t = e.target;
-  const say = t.closest('[data-say]'); if (say) return speak(say.dataset.say);
-  const sayEl = t.closest('[data-say-el]'); if (sayEl) return speak($(sayEl.dataset.sayEl).innerText);
-  const delImg = t.closest('[data-del-img]'); if (delImg) { e.stopPropagation(); setImg(delImg.dataset.delImg, ''); return changed(delImg.dataset.delImg); }
-  const delTab = t.closest('[data-del-tab]'); if (delTab) { e.stopPropagation(); return deleteTab(delTab.dataset.delTab); }
-  const paste = t.closest('[data-paste-of]'); if (paste) { e.stopPropagation(); return pasteFromClipboard(paste.dataset.pasteOf); }
-  const sb = t.closest('[data-search-btn]'); if (sb) return runSearch(sb.dataset.searchBtn, false);
-  const mb = t.closest('[data-more]'); if (mb) return runSearch(mb.dataset.more, true);
-  const pk = t.closest('[data-pick]'); if (pk) return pickResult(pk.dataset.pick, pk.dataset.full, pk.dataset.thumb);
-  const add = t.closest('[data-add-tab]'); if (add) return addTab(+add.dataset.addTab);
-  const tab = t.closest('[data-tab]'); if (tab) { const i = letterOf(tab.dataset.tab); active[i] = tab.dataset.tab; return renderCard(i); }
 });
-grid.addEventListener('input', e => {
-  const el = e.target.closest('[data-name-of]'); if (!el) return;
-  const key = el.dataset.nameOf; updateSearch(key); updateTabLabel(key); changed(key);
-});
-grid.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  if (e.target.closest('[data-name-of]')) { e.preventDefault(); e.target.blur(); }
-  const q = e.target.closest('[data-q-of]'); if (q) { e.preventDefault(); runSearch(q.dataset.qOf, false); }
-});
-grid.addEventListener('input', e => { const q = e.target.closest('[data-q-of]'); if (q) q.dataset.touched = '1'; });
-grid.addEventListener('change', e => {
-  const inp = e.target.closest('[data-file-of]'); if (!inp) return;
-  const f = inp.files[0]; if (f) readFile(inp.dataset.fileOf, f); inp.value = '';
-});
-grid.addEventListener('paste', e => {
-  const wrap = e.target.closest('[data-img-of]'); if (!wrap) return;
-  const key = wrap.dataset.imgOf, cd = e.clipboardData || {}, items = cd.items || [], files = cd.files || [];
-  e.preventDefault(); endPasteFallback(wrap);
-  for (const f of files) if (f.type.startsWith('image/')) return readFile(key, f);
-  for (const it of items) if (it.type.indexOf('image') !== -1) return readFile(key, it.getAsFile());
-  const url = imageUrlFromText(cd.getData('text/uri-list')) || imageUrlFromText(cd.getData('text/plain')) || imageUrlFromText(cd.getData('text/html'));
-  if (url) { setImg(key, url); changed(key); } else status('אין תמונה בלוח.');
-});
-grid.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('[data-img-of].pasting'); if (w) setTimeout(() => endPasteFallback(w), 300); });
-grid.addEventListener('dragover', e => { const w = e.target.closest('[data-img-of]'); if (w) { e.preventDefault(); w.classList.add('dragover'); } });
-grid.addEventListener('dragleave', e => { const w = e.target.closest('[data-img-of]'); if (w) w.classList.remove('dragover'); });
-grid.addEventListener('drop', e => {
-  const w = e.target.closest('[data-img-of]'); if (!w) return;
-  e.preventDefault(); w.classList.remove('dragover'); const key = w.dataset.imgOf;
-  if (e.dataTransfer.files && e.dataTransfer.files[0]) return readFile(key, e.dataTransfer.files[0]);
-  const m = (e.dataTransfer.getData('text/html') || '').match(/src=["'](.*?)["']/);
-  if (m && m[1]) { setImg(key, m[1]); changed(key); }
-});
-
-/* paste button: read the clipboard directly (works on iPad, where there is no Ctrl+V) */
-function imageUrlFromText(text){
-  text = (text || '').trim();
-  if (/^(https?:\/\/|data:image\/)/.test(text)) return text;
-  const m = text.match(/<img[^>]+src=["']([^"']+)["']/i); return m ? m[1] : '';
-}
-async function pasteFromClipboard(key){
-  if (!navigator.clipboard || !navigator.clipboard.read) return pasteFallback(key, 'הדפדפן לא מאפשר קריאה מהלוח');
-  try {
-    const items = await navigator.clipboard.read();
-    const types = [];
-    for (const it of items) {
-      it.types.forEach(t => types.push(t));
-      const imgType = it.types.find(t => t.startsWith('image/'));
-      if (imgType) { readFile(key, await it.getType(imgType)); return; }
-    }
-    for (const it of items) for (const t of ['text/uri-list', 'text/plain', 'text/html']) {
-      if (!it.types.includes(t)) continue;
-      const url = imageUrlFromText(await (await it.getType(t)).text());
-      if (url) { setImg(key, url); changed(key); return; }
-    }
-    pasteFallback(key, 'אין תמונה בלוח' + (types.length ? ' (' + types.join(', ') + ')' : ''));
-  } catch(e) {
-    pasteFallback(key, e && e.name === 'NotAllowedError' ? 'ההדבקה לא אושרה' : 'שגיאה: ' + (e && e.message || e));
-  }
-}
-/* second way: an editable spot inside the picture area, so a long press shows the system "Paste" menu */
-function pasteFallback(key, why){
-  const wrap = $('img_wrap_' + key);
-  wrap.classList.add('pasting');
-  wrap.setAttribute('contenteditable', 'true'); wrap.setAttribute('inputmode', 'none');
-  wrap.focus();
-  status(why + '. לחץ לחיצה ארוכה על אזור התמונה ובחר "הדבק".');
-}
-function endPasteFallback(wrap){
-  wrap.classList.remove('pasting'); wrap.removeAttribute('contenteditable'); wrap.removeAttribute('inputmode');
-  wrap.querySelectorAll('br, div:not([class]), span:not([class])').forEach(n => n.remove());
+function finishSoundGame(){
+  const pct = Math.round(100 * score / round.length);
+  setBest(curG, 'sound', pct);
+  $('score').textContent = '';
+  const nextOpen = curG < GROUPS.length && isOpen(curG + 1);
+  $('stage').innerHTML = `<div class="end">
+    <div class="big">${pct === 100 ? '🏆' : pct >= PASS ? '🎉' : '💪'}</div>
+    ציון: <b>${pct}</b> &nbsp;(${score} מתוך ${round.length} בניסיון ראשון)
+    ${pct >= PASS && nextOpen ? '<br>קבוצה ' + (curG + 1) + ' פתוחה!' : pct < PASS ? '<br>צריך מעל ' + PASS + ' כדי לפתוח את הקבוצה הבאה' : ''}
+    <br><br>
+    <button class="btn primary" type="button" onclick="show({name:'game',g:curG,game:'sound'})">🔁 עוד פעם</button>
+    <button class="btn" type="button" onclick="show({name:'group',g:curG})">📋 למשחקים</button>
+    <button class="btn green" type="button" onclick="show({name:'map'})">🗺️ לקבוצות</button>
+  </div>`;
 }
 
-/* ---------- autosave ---------- */
-const dirty = new Set(); let saveTimer = null;
-function changed(key){ dirty.add(key); status('שומר…'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700); }
-function flush(){
-  const now = Date.now(), keys = [...dirty]; dirty.clear();
-  keys.forEach(k => { if ($('pane_' + k)) cards[k] = { ...readPane(k), t: now }; });
-  if (persist(keys)) status('נשמר ✓');
-  keys.forEach(pushCard);
-}
+render();
 
-/* pictures: shrink before saving so they fit on the device and in the account */
-function shrink(src){
-  return new Promise(res => {
-    const im = new Image(); im.referrerPolicy = 'no-referrer';
-    im.onload = () => {
-      const s = Math.min(1, 700 / Math.max(im.width, im.height));
-      const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-      try { res(c.toDataURL('image/jpeg', .82)); } catch(e) { res(src); }
-    };
-    im.onerror = () => res(src);
-    im.src = src;
-  });
-}
-function readFile(key, file){
-  const r = new FileReader();
-  r.onload = async ev => { setImg(key, await shrink(ev.target.result)); changed(key); };
-  r.readAsDataURL(file);
-}
-
-/* ---------- backup to a file / restore from a file ----------
-   The file holds every card (names, pictures, tabs, times) in the same shape as the device storage. */
-$('backupBtn').onclick = () => {
-  const live = Object.keys(cards).filter(k => cards[k] && !cards[k].del);
-  const pack = { app: 'ninjago-abc-cards', version: 3, exported: new Date().toISOString(), count: live.length, cards };
-  const txt = JSON.stringify(pack);
-  const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-  a.download = `ninjago-abc-backup-${stamp}.json`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  status(`נשמר גיבוי: ${live.length} קלפים, ${(txt.length / 1e6).toFixed(1)} MB ✓`);
-};
-$('restoreFile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  let o; try { o = JSON.parse(await f.text()); } catch(err) { return status('הקובץ לא תקין.'); }
-  const src = o && o.app === 'ninjago-abc-cards' && o.cards ? o.cards : (o && o.cards) || o;
-  const keys = Object.keys(src || {}).filter(k => /^card_\d+(_\d+)?$/.test(k));
-  if (!keys.length) return status('בקובץ אין קלפים.');
-  const live = keys.filter(k => src[k] && !src[k].del && (src[k].img || src[k].name)).length;
-  if (!confirm(`לשחזר ${live} קלפים מהקובץ? קלפים שקיימים גם בקובץ וגם כאן יוחלפו בגרסה מהקובץ.`)) return;
-  const now = Date.now();
-  keys.forEach(k => { const c = src[k]; cards[k] = c.del ? { del: true, t: now } : { name: c.name || '', img: c.img || '', t: now }; });
-  dirty.clear(); persist(keys);
-  data.forEach((_, i) => renderCard(i));
-  keys.forEach(pushCard);
-  status(`שוחזרו ${live} קלפים ✓`);
-};
-
-/* transfer from the old version in Claude */
-$('importBtn').onclick = async () => {
-  let o; try { o = JSON.parse($('importText').value.trim()); } catch(e) { return status('הטקסט שהודבק לא תקין. נסה להעתיק שוב.'); }
-  if (o && o.cards) o = o.cards;
-  if (!o || typeof o !== 'object') return status('הטקסט שהודבק לא תקין.');
-  let n = 0;
-  for (let i = 0; i < data.length; i++) {
-    const src = o['card_' + i]; if (!src || !(src.img || src.name)) continue;
-    const img = src.img && src.img.startsWith('data:') ? await shrink(src.img) : (src.img || '');
-    cards['card_' + i] = { img, name: src.name || '', t: Date.now() };
-    renderCard(i); n++;
-  }
-  persist(); Object.keys(cards).forEach(pushCard);
-  $('importText').value = ''; $('importBox').classList.remove('open');
-  status(`הועברו ${n} קלפים ✓`);
-};
-
-/* ---------- sync (shared ZSync from the projects site) ---------- */
-const APP = 'abc-cards';
-let Z = null, ready = false, unsub = null, remote = {};
-function pushCard(k){
-  if (!ready || !Z || !Z.user) return;
-  const c = cards[k]; if (!c) return;
-  const v = JSON.stringify(c);
-  if (remote[k] === v) return;
-  if (v.length > 1000000) return status('תמונה גדולה מדי לסנכרון.');
-  Z.saveItem(APP, k, v).catch(() => status('הסנכרון נכשל. השינוי נשמר במכשיר.'));
-}
-function onRemote(items){
-  if (!storeReady) { storeLoaded.then(() => onRemote(items)); return; }
-  remote = items;
-  const touched = new Set(), changedKeys = [];
-  Object.keys(items).forEach(k => {
-    if (!/^card_\d+(_\d+)?$/.test(k) || isNaN(letterOf(k)) || !data[letterOf(k)]) return;
-    let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
-    const l = cards[k];
-    if (r && (!l || (r.t || 0) > (l.t || 0))) { cards[k] = r; changedKeys.push(k); if (!dirty.has(k)) touched.add(letterOf(k)); }
-  });
-  if (changedKeys.length) { persist(changedKeys); touched.forEach(renderCard); }
-  if (!ready) { ready = true; Object.keys(cards).forEach(pushCard); } // first time: send what's newer here
-}
-function setSyncUI(){
-  const b = $('syncBtn'); b.hidden = false;
-  if (Z.user) { b.textContent = '☁️ מסונכרן'; b.classList.add('on'); b.title = Z.user.email || ''; }
-  else { b.textContent = '☁️ התחבר לסנכרון'; b.classList.remove('on'); b.title = ''; }
-}
-$('syncBtn').onclick = async () => {
-  if (!Z) return;
-  if (Z.user) return status('מחובר בתור ' + (Z.user.email || ''));
-  try { await Z.signIn(); } catch(e) { if (!e || e.code !== 'auth/popup-closed-by-user') status('הכניסה לא הצליחה. נסה שוב.'); }
-};
+/* ---------- keep pictures and progress fresh from the account ---------- */
 function hook(){
-  if (Z || !window.ZSync) return; Z = window.ZSync;
-  Z.onUser(u => {
-    if (unsub) { unsub(); unsub = null; }
-    ready = false; remote = {}; setSyncUI();
-    if (u) unsub = Z.watchItems(APP, onRemote);
+  if (!window.ZSync) return;
+  window.ZSync.onUser(u => {
+    if (!u) return;
+    window.ZSync.watchItems('abc-cards', items => {
+      Object.keys(items).forEach(k => {
+        let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
+        if (!r) return;
+        if (k === 'course_progress') {
+          if ((r.t || 0) > (progress.t || 0)) { progress = r; try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {} if (screen.name !== 'game') render(); }
+          return;
+        }
+      });
+    });
   });
 }
 window.addEventListener('zsync-ready', hook); hook();
 </script>
-<script src="say.js"></script>
 <script src="../firebase-config.js"></script>
 <script type="module" src="../sync.js"></script>
 </body>

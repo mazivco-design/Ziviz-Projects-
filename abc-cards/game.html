@@ -51,7 +51,7 @@
   <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
     <span id="status"></span>
     <span class="score" id="score"></span>
-    <a class="btn" href="./">🃏 לקלפים</a>
+    <a class="btn" href="cards.html">🃏 לקלפים</a>
   </div>
 </div>
 
@@ -109,7 +109,7 @@ function start(){
   round = shuffle(pool()); idx = 0; score = 0;
   if (!round.length) {
     $('score').textContent = '';
-    $('stage').innerHTML = `<div class="empty">עדיין אין תמונות בקלפים.<br>תוסיף תמונות לדמויות בדף הקלפים – והמשחק יתחיל לעבוד מעצמו.<br><br><a class="btn primary" href="./">🃏 לדף הקלפים</a></div>`;
+    $('stage').innerHTML = `<div class="empty">עדיין אין תמונות בקלפים.<br>תוסיף תמונות לדמויות בדף הקלפים – והמשחק יתחיל לעבוד מעצמו.<br><br><a class="btn primary" href="cards.html">🃏 לדף הקלפים</a></div>`;
     return;
   }
   show();
