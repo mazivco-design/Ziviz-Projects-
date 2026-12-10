@@ -887,7 +887,7 @@ function playWriteGame(g){
 }
 /* the strokes of a string of glyphs, laid out side by side in a size×size canvas */
 function glyphStrokes(text, size){
-  const pad = size * 0.05, box = size - pad * 2, glyphs = [...text].map(ch => (window.LETTER_STROKES || {})[ch] || []), gap = 10, all = [];
+  const pad = size * 0.13, box = size - pad * 2, glyphs = [...text].map(ch => (window.LETTER_STROKES || {})[ch] || []), gap = 10, all = [];
   const bounds = glyphs.map(st => { const xs = st.flat().map(p => p[0]); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [40, 60]; });
   const total = bounds.reduce((t, b) => t + b[1] - b[0], 0) + gap * (glyphs.length - 1);
   const k = box / Math.max(total, 100), y0 = pad + (box - 100 * k) / 2;    // letters as large as the row allows, never taller than the pad
