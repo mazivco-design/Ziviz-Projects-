@@ -8,6 +8,7 @@
 <script src="words.js"></script>
 <script src="basic-words.js"></script>
 <script src="worlds.js"></script>
+<script src="read-words.js"></script>
 <title>מסלול האותיות</title>
 <style>
   :root { --primary:#d32f2f; --primary-dark:var(--primary-dark); --accent:#ffb300; --accent-bg:var(--accent-bg); --accent-bg2:var(--accent-bg2); --accent-text:var(--accent-text); --dark:#212121; --gold:var(--accent); --bg:#f5f5f5; --green:#2e7d32; --blue:#1565c0; --ok:#2e7d32; --ok-bg:#c8e6c9; --ok-bg2:#e8f5e9; }
@@ -84,6 +85,19 @@
   .mcard.wrong .front { border-color:#b71c1c; background:#ffcdd2; }
   .mem-info { display:flex; justify-content:center; gap:18px; margin-top:10px; font-size:16px; font-weight:bold; color:#555; }
 
+  /* ---- reading words ---- */
+  .rword { display:flex; justify-content:center; gap:10px; direction:ltr; margin:6px 0 10px; flex-wrap:wrap; }
+  .unit { font-family:'Courier New',monospace; font-size:min(14vw,72px); font-weight:900; color:var(--accent-text); background:var(--accent-bg); border:3px solid var(--accent); border-radius:14px; padding:0 14px; min-width:70px; height:96px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .unit.lit { background:var(--accent); color:#fff; transform:scale(1.08); }
+  .rtools { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+  .rtools .say-word { margin:0; }
+  .ropts { display:flex; justify-content:center; gap:14px; direction:ltr; }
+  .ropt { width:clamp(90px, 22vw, 150px); aspect-ratio:1; border-radius:16px; border:3px solid #ddd; background:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; }
+  .ropt .emoji { font-size:clamp(48px, 12vw, 84px); line-height:1; }
+  .ropt.right { border-color:var(--ok); background:var(--ok-bg); box-shadow:0 0 0 4px var(--ok-bg); }
+  .ropt.wrong { border-color:#b71c1c; background:#ffcdd2; animation:shake .35s; opacity:.6; pointer-events:none; }
+  .ropt:disabled { pointer-events:none; }
+
   /* ---- the "opening sound" game ---- */
   .picture { width:100%; height:clamp(150px, calc(100dvh - 440px), 360px); border-radius:12px; background:#fafafa; border:2px dashed #ccc; display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 10px; }
   .picture img { width:100%; height:100%; object-fit:contain; }
@@ -148,9 +162,9 @@ const PASS = 80;
 const GAMES = [
   { id:'memory',    ic:'🃏', nm:'זיכרון: אות ותמונה', sub:'מוצאים זוג של אות ותמונה', play: playMemoryGame },
   { id:'sound',     ic:'🔊', nm:'הצליל הפותח', sub:'תמונה – ובאיזו אות המילה מתחילה?', play: playSoundGame },
-  { id:'case',      ic:'Aa', nm:'זיכרון: אות גדולה וקטנה' },
+  { id:'case',      ic:'Aa', nm:'זיכרון: אות גדולה וקטנה', sub:'מוצאים זוג של A ו-a', play: playCaseGame },
   { id:'write',     ic:'✍️', nm:'כתיבת אות עם האצבע' },
-  { id:'read',      ic:'👆', nm:'קריאת מילים' },
+  { id:'read',      ic:'👆', nm:'קריאת מילים', sub:'נוגעים בכל צליל, קוראים ובוחרים תמונה', play: playReadGame },
   { id:'path',      ic:'🛤️', nm:'מסלול מילים' },
   { id:'heard',     ic:'👂', nm:'מה שמעתי' },
   { id:'flip',      ic:'🔄', nm:'כרטיס מילה' },
@@ -164,8 +178,8 @@ const GAMES = [
 /* ---------- letter SOUNDS (not names) ----------
    Recordings live in sounds/ph/<sound>.mp3 (34 sounds). Letters that share a sound map to the same file.
    If a file fails to load, the browser voice says an approximation. */
-const SOUND_FILE = { c:'k', q:'kw', ph:'f', ck:'k', wh:'w', tch:'ch', dge:'j', ng:'ing', nk:'ink' };
-const SOUND_TEXT = { a:'a', b:'buh', c:'kuh', d:'duh', e:'eh', f:'fff', g:'guh', h:'huh', i:'ih', j:'juh', k:'kuh', l:'lll', m:'mmm',
+const SOUND_FILE = { c:'k', q:'kw', qu:'kw', ph:'f', ck:'k', wh:'w', tch:'ch', dge:'j', ng:'ing', nk:'ink' };
+const SOUND_TEXT = { qu:'kwuh', a:'a', b:'buh', c:'kuh', d:'duh', e:'eh', f:'fff', g:'guh', h:'huh', i:'ih', j:'juh', k:'kuh', l:'lll', m:'mmm',
   n:'nnn', o:'o', p:'puh', q:'kwuh', r:'rrr', s:'sss', t:'tuh', u:'uh', v:'vvv', w:'wuh', x:'ks', y:'yuh', z:'zzz',
   sh:'shh', ph:'fff', th:'thh', ch:'chuh', ck:'kuh', ng:'ng', nk:'nk', wh:'wuh', tch:'chuh', dge:'juh' };
 const soundCache = {};
@@ -430,7 +444,7 @@ function memFlip(i){
   const c = mem.cards[i], el = document.querySelector(`.mcard[data-i="${i}"]`);
   if (mem.lock || el.classList.contains('open')) return;
   el.classList.add('open'); mem.open.push(i);
-  if (c.kind === 'letter') playLetterSound(c.letter); else speak(c.name);
+  if (c.kind === 'letter' || c.kind === 'upper') playLetterSound(c.letter); else speak(c.name);
   if (mem.open.length < 2) return;
   const [a, b] = mem.open.map(j => mem.cards[j]), [ea, eb] = mem.open.map(j => document.querySelector(`.mcard[data-i="${j}"]`));
   mem.tries++; $('memTries').textContent = 'ניסיונות: ' + mem.tries; mem.lock = true;
@@ -439,7 +453,7 @@ function memFlip(i){
     setTimeout(() => {
       ea.classList.add('done'); eb.classList.add('done'); mem.open = []; mem.lock = false;
       const pic = a.kind === 'pic' ? a : b;
-      playLetterSound(pic.letter, () => speak(pic.name));
+      if (mem.game === 'case') playLetterSound(pic.letter); else playLetterSound(pic.letter, () => speak(pic.name));
       if (mem.found === mem.total) setTimeout(finishMemoryGame, 1800);
     }, 700);
   } else {
@@ -448,8 +462,8 @@ function memFlip(i){
   }
 }
 function finishMemoryGame(){
-  const pct = Math.round(100 * mem.total / mem.tries);
-  setBest(curG, 'memory', pct); playFeedback(true);
+  const pct = Math.round(100 * mem.total / mem.tries), gid = mem.game === 'case' ? 'case' : 'memory';
+  setBest(curG, gid, pct); playFeedback(true);
   $('score').textContent = '';
   const nextOpen = curG < GROUPS.length && isOpen(curG + 1);
   $('stage').innerHTML = `<div class="end">
@@ -457,7 +471,95 @@ function finishMemoryGame(){
     ציון: <b>${pct}</b> &nbsp;(${mem.total} זוגות ב-${mem.tries} ניסיונות)
     ${pct >= PASS && nextOpen ? '<br>קבוצה ' + (curG + 1) + ' פתוחה!' : ''}
     <br><br>
-    <button class="btn primary" type="button" onclick="show({name:'game',g:curG,game:'memory'})">🔁 עוד פעם</button>
+    <button class="btn primary" type="button" onclick="show({name:'game',g:curG,game:'${gid}'})">🔁 עוד פעם</button>
+    <button class="btn" type="button" onclick="show({name:'group',g:curG})">📋 למשחקים</button>
+    <button class="btn green" type="button" onclick="show({name:'map'})">🗺️ לקבוצות</button>
+  </div>`;
+}
+
+/* =====================================================================
+   GAME: memory – capital and small letter (A ↔ a). Same board as the picture memory.
+   ===================================================================== */
+function playCaseGame(g){
+  curG = g;
+  const letters = GROUPS[g - 1].letters;
+  $('title').textContent = `🔠 זיכרון: גדולה וקטנה – קבוצה ${g}`;
+  const cards = shuffle(letters.flatMap(L => [{ kind:'upper', letter:L, name:L.toUpperCase() }, { kind:'letter', letter:L, name:L }]));
+  mem = { cards, open:[], found:0, tries:0, total:letters.length, lock:false, game:'case' };
+  const cols = 4, rows = Math.ceil(cards.length / cols);
+  $('score').textContent = `0 / ${letters.length}`;
+  $('stage').innerHTML = `<p class="question">הופכים שני קלפים – אות גדולה והאות הקטנה שלה</p>
+    <div class="mem" style="grid-template-columns:repeat(${cols},1fr); max-width:min(760px, calc((100dvh - 230px) * ${cols} / ${rows}))">` + cards.map((c, i) => `
+      <div class="mcard" data-i="${i}"><div class="in">
+        <div class="f back">${world().icon}</div>
+        <div class="f front letter ${c.kind}" ${c.letter.length > 1 ? 'style="font-size:min(8vw,40px)"' : ''}>${c.name}</div>
+      </div></div>`).join('') + `</div>
+    <div class="mem-info"><span id="memTries">ניסיונות: 0</span></div>`;
+}
+
+/* =====================================================================
+   GAME: reading words. A short word made only of sounds learned so far.
+   Tap a sound → hear it; tap "read" → hear the word; then pick the right picture of three.
+   ===================================================================== */
+let rw = null;
+function splitUnits(w){ return w.slice(0, -1); }
+function playReadGame(g){
+  curG = g;
+  const list = (window.READ_WORDS[g] || []).slice();
+  $('title').textContent = `👆 קריאת מילים – קבוצה ${g}`;
+  if (list.length < 3) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
+  rw = { all: list, round: shuffle(list.slice()).slice(0, 8), idx: 0, score: 0, firstTry: true };
+  readQuestion();
+}
+function readQuestion(){
+  if (rw.idx >= rw.round.length) return finishReadGame();
+  const q = rw.round[rw.idx], units = splitUnits(q), word = units.join(''); rw.firstTry = true; window.scrollTo(0, 0);
+  const others = shuffle(rw.all.filter(x => x !== q)).slice(0, 2), opts = shuffle([q, ...others]);
+  $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
+  $('stage').innerHTML = `
+    <p class="question">נוגעים בכל צליל, ואז קוראים את המילה</p>
+    <div class="rword">${units.map((u, i) => `<button type="button" class="unit" data-unit="${u}" data-ui="${i}">${u}</button>`).join('')}</div>
+    <div class="rtools"><button type="button" class="say say-word" data-read-word="${esc(word)}">🔊 <span>לקרוא את המילה</span></button>
+      <button type="button" class="say say-word" data-blend="1">👉 צליל-צליל</button></div>
+    <p class="question">איזו תמונה מתאימה?</p>
+    <div class="ropts">${opts.map(o => `<button type="button" class="ropt" data-pick-word="${esc(splitUnits(o).join(''))}"><span class="emoji">${o[o.length - 1]}</span></button>`).join('')}</div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
+  $('next').onclick = () => { rw.idx++; readQuestion(); };
+}
+function pickWord(btn){
+  const q = rw.round[rw.idx], word = splitUnits(q).join('');
+  if (btn.dataset.pickWord === word) {
+    if (rw.firstTry) rw.score++;
+    btn.classList.add('right'); document.querySelectorAll('.ropt').forEach(b => b.disabled = true);
+    $('feedback').innerHTML = `<span class="word">${esc(word)}</span> ✓`;
+    speak(word); setTimeout(() => playFeedback(true), 900);
+    $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
+    $('next').classList.add('show');
+    setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw.round[rw.idx] === q) { rw.idx++; readQuestion(); } }, 2400);
+  } else { rw.firstTry = false; btn.classList.add('wrong'); }
+}
+/* play the sounds one after the other, lighting each unit, then the whole word */
+function blend(){
+  const units = [...document.querySelectorAll('.unit')]; let i = 0;
+  const step = () => {
+    units.forEach(u => u.classList.remove('lit'));
+    if (i >= units.length) { const w = units.map(u => u.dataset.unit).join(''); return setTimeout(() => speak(w), 250); }
+    units[i].classList.add('lit'); playLetterSound(units[i].dataset.unit, () => { i++; setTimeout(step, 120); });
+  };
+  step();
+}
+function finishReadGame(){
+  const pct = Math.round(100 * rw.score / rw.round.length);
+  setBest(curG, 'read', pct); playFeedback(true);
+  $('score').textContent = '';
+  const nextOpen = curG < GROUPS.length && isOpen(curG + 1);
+  $('stage').innerHTML = `<div class="end">
+    <div class="big">${pct === 100 ? '🏆' : pct >= PASS ? '🎉' : '💪'}</div>
+    ציון: <b>${pct}</b> &nbsp;(${rw.score} מתוך ${rw.round.length} בניסיון ראשון)
+    ${pct >= PASS && nextOpen ? '<br>קבוצה ' + (curG + 1) + ' פתוחה!' : ''}
+    <br><br>
+    <button class="btn primary" type="button" onclick="show({name:'game',g:curG,game:'read'})">🔁 עוד פעם</button>
     <button class="btn" type="button" onclick="show({name:'group',g:curG})">📋 למשחקים</button>
     <button class="btn green" type="button" onclick="show({name:'map'})">🗺️ לקבוצות</button>
   </div>`;
@@ -508,7 +610,11 @@ function nextQuestion(){
 }
 $('stage').addEventListener('click', e => {
   if (screen.name !== 'game') return;
-  const mc = e.target.closest('.mcard'); if (mc && screen.game === 'memory') return memFlip(+mc.dataset.i);
+  const mc = e.target.closest('.mcard'); if (mc && (screen.game === 'memory' || screen.game === 'case')) return memFlip(+mc.dataset.i);
+  const un = e.target.closest('[data-unit]'); if (un) { document.querySelectorAll('.unit').forEach(u => u.classList.remove('lit')); un.classList.add('lit'); return playLetterSound(un.dataset.unit, () => un.classList.remove('lit')); }
+  const rwb = e.target.closest('[data-read-word]'); if (rwb) return speak(rwb.dataset.readWord);
+  if (e.target.closest('[data-blend]')) return blend();
+  const pk2 = e.target.closest('[data-pick-word]'); if (pk2) return pickWord(pk2);
   const sl = e.target.closest('[data-say-letter]'); if (sl) return playLetterSound(sl.dataset.sayLetter);
   const sw = e.target.closest('[data-say-word]'); if (sw) return speak(round[idx].name || round[idx].letter);
   const b = e.target.closest('.choice'); if (!b) return;
