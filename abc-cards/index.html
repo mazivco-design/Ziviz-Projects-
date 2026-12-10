@@ -101,7 +101,7 @@
 <body>
 
 <div class="top">
-  <h1 id="title">🥷 מסלול האותיות</h1>
+  <h1 id="title">מסלול האותיות</h1>
   <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
     <span id="status"></span>
     <span class="score" id="score"></span>
@@ -285,7 +285,7 @@ function renderMap(){
       <div class="lock">${done ? '✅' : open ? '' : '🔒'}</div>
     </div>`; }).join('') + `</div>
     <div class="note">לחיצה על 🔊 ליד אות משמיעה את הצליל שלה, לא את השם.</div>
-    <div class="tools"><a href="cards.html">🃏 הקלפים שלי</a></div>`;
+    <div class="tools"><a href="cards.html">🃏 קלפי האותיות של נינג'אגו (כלי עריכה והדפסה)</a></div>`;
 }
 function renderGroup(g){
   const G = GROUPS[g - 1];
@@ -328,7 +328,7 @@ async function playMemoryGame(g){
   $('stage').innerHTML = `<p class="question">הופכים שני קלפים – אות והתמונה שמתחילה בצליל שלה</p>
     <div class="mem" style="grid-template-columns:repeat(${cols},1fr); max-width:min(760px, calc((100dvh - 230px) * ${cols} / ${rows}))">` + cards.map((c, i) => `
       <div class="mcard" data-i="${i}"><div class="in">
-        <div class="f back">🥷</div>
+        <div class="f back">${world().icon}</div>
         <div class="f front ${c.kind}" ${c.kind === 'letter' && c.letter.length > 1 ? 'style="font-size:min(8vw,40px)"' : ''}>${c.kind === 'letter' ? c.letter : pictureHTML(c.item)}</div>
       </div></div>`).join('') + `</div>
     <div class="mem-info"><span id="memTries">ניסיונות: 0</span></div>`;
