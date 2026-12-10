@@ -10,6 +10,7 @@
 <script src="worlds.js"></script>
 <script src="read-words.js"></script>
 <script src="content.js"></script>
+<script src="sounds/words/index.js"></script>
 <title>מסלול האותיות</title>
 <style>
   :root { --primary:#d32f2f; --primary-dark:var(--primary-dark); --accent:#ffb300; --accent-bg:var(--accent-bg); --accent-bg2:var(--accent-bg2); --accent-text:var(--accent-text); --dark:#212121; --gold:var(--accent); --bg:#f5f5f5; --green:#2e7d32; --blue:#1565c0; --ok:#2e7d32; --ok-bg:#c8e6c9; --ok-bg2:#e8f5e9; }
@@ -331,9 +332,27 @@ function getBestVoice(){
       || voices.find(v => v.lang.startsWith('en') && /Google|Microsoft|Samantha/.test(v.name))
       || voices.find(v => v.lang.startsWith('en')) || null;
 }
+/* a recorded word (sounds/words/<word>.mp3) is used when there is one; otherwise the browser voice.
+   sounds/words/index.js lists the recordings so we never try a file that is not there. */
+let recorded = new Set(window.RECORDED_WORDS || []), recordedLoaded = true, currentWord = null;
+function recordingFor(text){
+  const key = text.trim().toLowerCase().replace(/[^a-z\- ]/g, '').replace(/[\s-]+/g, '_');
+  return recorded.has(key) ? 'sounds/words/' + key + '.mp3' : '';
+}
 function speak(text, clear = true){
-  if (!text || !text.trim() || !('speechSynthesis' in window)) return;
-  if (clear) speechSynthesis.cancel();
+  if (!text || !text.trim()) return;
+  const file = recordingFor(text);
+  if (clear) { if ('speechSynthesis' in window) speechSynthesis.cancel(); if (currentWord) { currentWord.pause(); currentWord = null; } }
+  if (file) {
+    const a = new Audio(file); currentWord = a;
+    a.onerror = () => { recorded.delete(file.slice(13, -4)); tts(text); };
+    a.play().catch(() => a.onerror());
+    return;
+  }
+  tts(text);
+}
+function tts(text){
+  if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(window.sayable ? window.sayable(text.trim()) : text.trim());
   u.lang = 'en-US'; u.rate = .88; u.pitch = 1.05;
   const v = getBestVoice(); if (v) u.voice = v;
