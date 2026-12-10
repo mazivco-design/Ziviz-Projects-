@@ -25,6 +25,12 @@
   .question { font-size:19px; font-weight:bold; color:#444; margin:0 0 10px; text-align:center; }
   #status { font-size:13px; color:#666; }
 
+  /* ---- players ---- */
+  .players { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  .player { background:#fff; border:2px solid #ddd; border-radius:12px; padding:8px 14px; font-size:17px; font-weight:bold; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .player.on { border-color:var(--primary); background:var(--accent-bg); color:var(--primary); box-shadow:0 0 0 3px var(--accent-bg2); }
+  .player.add, .player.edit { color:#888; font-weight:normal; padding:8px 12px; }
+
   /* ---- world picker & tools ---- */
   .worlds { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:12px; font-size:15px; color:#666; }
   .world { background:#fff; border:2px solid #ddd; border-radius:20px; padding:6px 14px; font-size:15px; font-weight:bold; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
@@ -198,10 +204,10 @@ async function wikiImages(titles){
   const ks = Object.keys(imgCache); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete imgCache[k]); // small cache of URLs only
   try { localStorage.setItem(IKEY, JSON.stringify(imgCache)); } catch(e) {}
 }
-function world(){ return window.WORLDS[progress.world] || window.WORLDS[window.DEFAULT_WORLD]; }
+function world(){ return window.WORLDS[player().world] || window.WORLDS[window.DEFAULT_WORLD]; }
 function setWorld(id){
-  if (!window.WORLDS[id] || progress.world === id) return;
-  progress.world = id; progress.t = Date.now(); saveProgress(); render();
+  if (!window.WORLDS[id] || player().world === id) return;
+  player().world = id; player().t = Date.now(); saveProgress(); render();
 }
 function wordsOf(letters){
   const out = [], W = world().words;
@@ -239,24 +245,60 @@ function speak(text, clear = true){
   speechSynthesis.speak(u);
 }
 
-/* ---------- progress: best score per game per group ----------
-   progress = { g1:{ sound:90, test:85 }, g2:{...} }  – kept on the device and in the account */
-let progress = {};
-try { progress = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch(e) {}
-if (progress.g7 && !progress.g6) { progress.g6 = progress.g7; delete progress.g7; }
-function best(g, game){ return (progress['g' + g] || {})[game] || 0; }
+/* ---------- players & progress ----------
+   store = { v:2, t, current:'p1', players: { p1:{ name, icon, t, world, g1:{sound:90,...}, g2:{...} }, ... } }
+   kept on the device and in the account; players are merged one by one by their time stamp. */
+const ICONS = ['🥷','🐉','🦊','🐼','🦁','🐸','🦄','🚀','⚡','🌟','🎸','🏆'];
+let store = { v:2, t:0, current:'p1', players: {} };
+function newPlayer(name, icon){ return { name, icon: icon || ICONS[Object.keys(store.players).length % ICONS.length], t: Date.now() }; }
+function normalizeStore(raw){
+  if (!raw || typeof raw !== 'object') return { v:2, t:0, current:'p1', players: { p1: newPlayer('שחקן 1', '🥷') } };
+  if (raw.players) { if (!raw.current || !raw.players[raw.current]) raw.current = Object.keys(raw.players)[0]; if (!raw.current) { raw.players.p1 = newPlayer('שחקן 1', '🥷'); raw.current = 'p1'; } return raw; }
+  // old shape: one flat record → it becomes the first player
+  const pl = Object.assign(newPlayer('שחקן 1', '🥷'), raw); if (pl.g7 && !pl.g6) { pl.g6 = pl.g7; delete pl.g7; }
+  return { v:2, t: raw.t || 0, current:'p1', players: { p1: pl } };
+}
+try { store = normalizeStore(JSON.parse(localStorage.getItem(PKEY) || 'null')); } catch(e) { store = normalizeStore(null); }
+function player(){ return store.players[store.current]; }
+function best(g, game){ return (player()['g' + g] || {})[game] || 0; }
 function setBest(g, game, score){
   const cur = best(g, game); if (score <= cur) return;
-  progress['g' + g] = progress['g' + g] || {}; progress['g' + g][game] = score; progress.t = Date.now();
+  const pl = player(); pl['g' + g] = pl['g' + g] || {}; pl['g' + g][game] = score; pl.t = Date.now();
   saveProgress();
 }
 function saveProgress(){
-  try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {}
-  if (window.ZSync && window.ZSync.user) window.ZSync.saveItem('abc-cards', 'course_progress', JSON.stringify(progress)).catch(() => {});
+  store.t = Date.now();
+  try { localStorage.setItem(PKEY, JSON.stringify(store)); } catch(e) {}
+  if (window.ZSync && window.ZSync.user) window.ZSync.saveItem('abc-cards', 'course_progress', JSON.stringify(store)).catch(() => {});
+}
+/* players: add / switch / rename / delete */
+function addPlayer(){
+  const name = (prompt('שם השחקן החדש:') || '').trim(); if (!name) return;
+  const id = 'p' + Date.now().toString(36); store.players[id] = newPlayer(name); store.current = id; saveProgress(); render();
+}
+function switchPlayer(id){ if (store.players[id] && id !== store.current) { store.current = id; saveProgress(); render(); } }
+function editPlayer(){
+  const pl = player();
+  const name = prompt('שם השחקן (ריק = מחיקת השחקן):', pl.name); if (name === null) return;
+  if (!name.trim()) {
+    if (Object.keys(store.players).length === 1) return alert('אי אפשר למחוק את השחקן היחיד.');
+    if (!confirm(`למחוק את ${pl.name} עם כל ההתקדמות שלו?`)) return;
+    delete store.players[store.current]; store.current = Object.keys(store.players)[0]; saveProgress(); return render();
+  }
+  pl.name = name.trim();
+  const ic = prompt('סמל (אימוג\'י אחד), או ריק להשאיר:', pl.icon); if (ic && ic.trim()) pl.icon = [...ic.trim()][0];
+  pl.t = Date.now(); saveProgress(); render();
+}
+/* merge what another device saved: player by player, the newer record wins */
+function mergeRemoteStore(r){
+  r = normalizeStore(r); let changed = false;
+  Object.keys(r.players).forEach(id => { const L = store.players[id], R = r.players[id]; if (!L || (R.t || 0) > (L.t || 0)) { store.players[id] = R; changed = true; } });
+  if ((r.t || 0) > (store.t || 0) && r.current && store.players[r.current] && r.current !== store.current && screen.name === 'map') { store.current = r.current; changed = true; }
+  if (changed) { try { localStorage.setItem(PKEY, JSON.stringify(store)); } catch(e) {} if (screen.name !== 'game') render(); }
 }
 /* a group is open when the previous one was passed.
    TEMPORARY until the test exists: the best score of any game in the previous group counts as its test score. */
-function groupScore(g){ const p = progress['g' + g] || {}; return p.test || Math.max(0, ...GAMES.map(x => p[x.id] || 0)); }
+function groupScore(g){ const p = player()['g' + g] || {}; return p.test || Math.max(0, ...GAMES.map(x => p[x.id] || 0)); }
 function isOpen(g){ return g === 1 || groupScore(g - 1) >= PASS; }
 
 /* ---------- screens ---------- */
@@ -281,7 +323,10 @@ function render(){
 function renderMap(){
   const w = world();
   $('title').textContent = w.icon + ' מסלול האותיות';
-  $('stage').innerHTML = `<div class="worlds"><span>עולם:</span>` + Object.values(window.WORLDS).map(x =>
+  $('stage').innerHTML = `<div class="players">` + Object.keys(store.players).map(id => { const pl = store.players[id];
+      return `<button type="button" class="player ${id === store.current ? 'on' : ''}" data-player="${id}">${pl.icon} ${esc(pl.name)}</button>`; }).join('') +
+      `<button type="button" class="player edit" data-edit-player="1" title="שם / סמל / מחיקה">✎</button><button type="button" class="player add" data-add-player="1" title="שחקן חדש">➕</button></div>
+    <div class="worlds"><span>עולם:</span>` + Object.values(window.WORLDS).map(x =>
       `<button type="button" class="world ${x.id === w.id ? 'on' : ''}" data-world="${x.id}">${x.icon} ${x.name}</button>`).join('') + `</div>
     <p class="question">באיזו קבוצה אנחנו?</p><div class="groups">` + GROUPS.map(G => {
     const open = isOpen(G.id), sc = groupScore(G.id), done = sc >= PASS;
@@ -306,6 +351,9 @@ function renderGroup(g){
     </div>`; }).join('') + `</div>`;
 }
 $('stage').addEventListener('click', e => {
+  if (e.target.closest('[data-add-player]')) return addPlayer();
+  if (e.target.closest('[data-edit-player]')) return editPlayer();
+  const pb = e.target.closest('[data-player]'); if (pb) return switchPlayer(pb.dataset.player);
   const wb = e.target.closest('[data-world]'); if (wb) return setWorld(wb.dataset.world);
   const grp = e.target.closest('.group[data-g]'); if (grp) { const g = +grp.dataset.g; if (isOpen(g)) show({ name:'group', g }); return; }
   const gm = e.target.closest('.game[data-game]'); if (gm) { show({ name:'game', g:screen.g, game:gm.dataset.game }); return; }
@@ -469,7 +517,7 @@ function hook(){
         let r = null; try { r = JSON.parse(items[k]); } catch(e) {}
         if (!r) return;
         if (k === 'course_progress') {
-          if ((r.t || 0) > (progress.t || 0)) { progress = r; try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {} if (screen.name !== 'game') render(); }
+          mergeRemoteStore(r);
           return;
         }
       });
