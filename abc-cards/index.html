@@ -503,15 +503,29 @@ function playCaseGame(g){
    ===================================================================== */
 let rw = null;
 function splitUnits(w){ return w.slice(0, -1); }
+const VOWELS = ['a','e','i','o','u'];
+/* practice blends: sound combinations with no meaning (ab, pen-like CVC, ...) from the group's letters –
+   like the course does, just to practise joining sounds. Vowels come from this group or earlier ones. */
+function blendsFor(g){
+  const own = GROUPS[g - 1].letters;
+  const learned = GROUPS.slice(0, g).flatMap(G => G.letters);
+  const vowels = own.filter(l => VOWELS.includes(l)).length ? own.filter(l => VOWELS.includes(l)) : learned.filter(l => VOWELS.includes(l));
+  const cons = own.filter(l => !VOWELS.includes(l));
+  const real = new Set((window.READ_WORDS[g] || []).map(w => splitUnits(w).join('')));
+  const out = [];
+  cons.forEach(c => vowels.forEach(v => { out.push([c, v]); out.push([v, c]); cons.forEach(c2 => { if (c2 !== c) out.push([c, v, c2]); }); }));
+  return out.filter(u => !real.has(u.join('')) && !/^(x|ck|ng|nk|tch|dge)/.test(u[0]) && !/^(wh|qu|q|y)$/.test(u[u.length - 1]));
+}
 function playReadGame(g){
   curG = g;
   const list = (window.READ_WORDS[g] || []).slice();
   $('title').textContent = `👆 קריאת מילים – קבוצה ${g}`;
   if (list.length < 3) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
-  rw = { all: list, round: shuffle(list.slice()).slice(0, 8), idx: 0, score: 0, firstTry: true };
+  rw = { all: list, blends: shuffle(blendsFor(g)).slice(0, 6), bidx: 0, round: shuffle(list.slice()).slice(0, 8), idx: 0, score: 0, firstTry: true };
   readQuestion();
 }
 function readQuestion(){
+  if (rw.bidx < rw.blends.length) return blendQuestion();
   if (rw.idx >= rw.round.length) return finishReadGame();
   const q = rw.round[rw.idx], units = splitUnits(q), word = units.join(''); rw.firstTry = true; window.scrollTo(0, 0);
   const others = shuffle(rw.all.filter(x => x !== q)).slice(0, 2), opts = shuffle([q, ...others]);
@@ -539,12 +553,25 @@ function pickWord(btn){
     setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw.round[rw.idx] === q) { rw.idx++; readQuestion(); } }, 2400);
   } else { rw.firstTry = false; btn.classList.add('wrong'); }
 }
-/* play the sounds one after the other, lighting each unit, then the whole word */
+/* part 1: blends – no picture, no score. Tap the sounds, play them in a row, then "I read it" */
+function blendQuestion(){
+  const units = rw.blends[rw.bidx]; window.scrollTo(0, 0);
+  $('score').textContent = `צירוף ${rw.bidx + 1} / ${rw.blends.length}`;
+  $('stage').innerHTML = `
+    <p class="question">מחברים צלילים: נוגעים בכל צליל, ואז קוראים ביחד</p>
+    <div class="rword">${units.map((u, i) => `<button type="button" class="unit" data-unit="${u}" data-ui="${i}">${u}</button>`).join('')}</div>
+    <div class="rtools"><button type="button" class="say say-word" data-blend="1">👉 צליל-צליל</button></div>
+    <div class="note">זה צירוף לתרגול – לא מילה אמיתית</div>
+    <button class="btn green next show" id="next" type="button" style="margin-top:14px">קראתי ✓</button>`;
+  $('next').onclick = () => { rw.bidx++; readQuestion(); };
+}
+/* play the sounds one after the other, lighting each unit, then the whole word (real words only) */
 function blend(){
   const units = [...document.querySelectorAll('.unit')]; let i = 0;
+  const isReal = !!document.querySelector('[data-read-word]');
   const step = () => {
     units.forEach(u => u.classList.remove('lit'));
-    if (i >= units.length) { const w = units.map(u => u.dataset.unit).join(''); return setTimeout(() => speak(w), 250); }
+    if (i >= units.length) { if (!isReal) return; const w = units.map(u => u.dataset.unit).join(''); return setTimeout(() => speak(w), 250); }
     units[i].classList.add('lit'); playLetterSound(units[i].dataset.unit, () => { i++; setTimeout(step, 120); });
   };
   step();
