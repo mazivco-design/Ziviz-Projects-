@@ -872,7 +872,7 @@ function playWriteGame(g){
     const L = letters[i], shown = L.length === 1 ? L.toUpperCase() + L : L;   // "Aa" for a letter, "sh" for a digraph
     $('score').textContent = `${i + 1} / ${letters.length}`;
     $('stage').innerHTML = `
-      <p class="question">עוברים עם האצבע על <b dir="ltr">${shown}</b> – מתחילים בנקודה הירוקה ועוקבים אחרי הנתיב</p>
+      <p class="question">עוברים עם האצבע על <b dir="ltr">${shown}</b> – מתחילים מהמטוס הירוק וטסים איתו לאורך הנתיב</p>
       <div class="rtools"><button type="button" class="say say-word" data-say-letter="${L}">🔊 הצליל</button><button type="button" class="say say-word" id="demoPad">👆 הדגמה</button><button type="button" class="say say-word" id="clearPad">🧽 מהתחלה</button></div>
       <div class="padwrap"><canvas id="pad"></canvas></div>
       <div class="feedback" id="feedback"></div>
@@ -917,18 +917,23 @@ function setupPad(text, onDone, withDemo){
     ctx.beginPath(); ctx.moveTo(pts[from][0], pts[from][1]); for (let j = from + 1; j <= to; j++) ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); };
   const dot = (pt, col, r, label) => { ctx.beginPath(); ctx.arc(pt[0], pt[1], r, 0, 7); ctx.fillStyle = col; ctx.fill();
     if (label) { ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, pt[0], pt[1] + 1); } };
-  const arrow = (pts, at) => {   // a small arrowhead showing the direction, a bit after the start
-    const j = Math.min(pts.length - 1, at + 8), a = pts[Math.max(0, j - 4)], b = pts[j]; if (j <= at) return;
-    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = R * 0.9;
-    ctx.fillStyle = '#43a047'; ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(ang) * h, b[1] + Math.sin(ang) * h);
-    ctx.lineTo(b[0] + Math.cos(ang + 2.5) * h, b[1] + Math.sin(ang + 2.5) * h); ctx.lineTo(b[0] + Math.cos(ang - 2.5) * h, b[1] + Math.sin(ang - 2.5) * h); ctx.fill(); };
+  const plane = (pts, at) => {   // a little plane sitting on the path, nose pointing the way to go
+    const j = Math.min(pts.length - 1, at + 6), a = pts[at], b = pts[j];
+    const ang = j > at ? Math.atan2(b[1] - a[1], b[0] - a[0]) : (at > 0 ? Math.atan2(a[1] - pts[at - 1][1], a[0] - pts[at - 1][0]) : 0), u = Math.max(8, R * 0.5);
+    ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang);
+    ctx.fillStyle = '#43a047'; ctx.strokeStyle = '#fff'; ctx.lineWidth = u * 0.25; ctx.lineJoin = 'round';
+    ctx.beginPath();   // nose → right wing → tail → left wing → back to nose (x forward, y across)
+    ctx.moveTo(2.2 * u, 0); ctx.lineTo(0.5 * u, 0.45 * u); ctx.lineTo(-0.2 * u, 2 * u); ctx.lineTo(-0.9 * u, 2 * u); ctx.lineTo(-0.7 * u, 0.45 * u);
+    ctx.lineTo(-1.6 * u, 0.4 * u); ctx.lineTo(-2.1 * u, 1.1 * u); ctx.lineTo(-2.5 * u, 1.1 * u); ctx.lineTo(-2.2 * u, 0); ctx.lineTo(-2.5 * u, -1.1 * u); ctx.lineTo(-2.1 * u, -1.1 * u);
+    ctx.lineTo(-1.6 * u, -0.4 * u); ctx.lineTo(-0.7 * u, -0.45 * u); ctx.lineTo(-0.9 * u, -2 * u); ctx.lineTo(-0.2 * u, -2 * u); ctx.lineTo(0.5 * u, -0.45 * u); ctx.closePath();
+    ctx.stroke(); ctx.fill(); ctx.restore(); };
   const paint = () => {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
     strokes.forEach(st => line(st, 0, st.length - 1, '#e3e3e3', W * 1.5));            // the whole letter, faint
     strokes.forEach((st, k) => { if (k < si) line(st, 0, st.length - 1, color, W); }); // finished strokes
     if (si < strokes.length) {
       const st = strokes[si]; line(st, 0, p, color, W);
-      if (!finished) { arrow(st, p); dot(st[p], '#43a047', Math.max(9, R * 0.75), strokes.length > 1 ? String(si + 1) : ''); }
+      if (!finished) plane(st, p);
     }
   };
   const restart = () => { si = 0; p = 0; finished = false; paint(); };
@@ -940,7 +945,7 @@ function setupPad(text, onDone, withDemo){
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
       strokes.forEach(s2 => line(s2, 0, s2.length - 1, '#e3e3e3', W * 1.5));
       for (let q = 0; q < k; q++) line(strokes[q], 0, strokes[q].length - 1, color, W);
-      line(st, 0, j, color, W); dot(st[j], '#43a047', Math.max(9, R * 0.75), strokes.length > 1 ? String(k + 1) : '');
+      line(st, 0, j, color, W); plane(st, j);
       j += 3; if (j >= st.length) { j = 0; k++; demoTimer = setTimeout(step, 300); } else demoTimer = setTimeout(step, 16);
     };
     clearTimeout(demoTimer); step();
@@ -956,7 +961,7 @@ function setupPad(text, onDone, withDemo){
     paint();
   };
   c.onpointerdown = e => { if (demoing || finished || si >= strokes.length) return; const pt = pos(e);
-    if (d2(pt, strokes[si][p]) > (R * 1.5) ** 2) { dot(strokes[si][p], '#ffb300', R, ''); setTimeout(paint, 250); return; }   // not on the dot: flash it
+    if (d2(pt, strokes[si][p]) > (R * 1.5) ** 2) { dot(strokes[si][p], 'rgba(255,179,0,.6)', R * 1.3, ''); plane(strokes[si], p); setTimeout(paint, 250); return; }   // not on the plane: flash around it
     drawing = true; try { c.setPointerCapture(e.pointerId); } catch(err) {} advance(pt); e.preventDefault(); };
   c.onpointermove = e => { if (!drawing || finished) return; advance(pos(e)); };
   c.onpointerup = c.onpointercancel = () => { drawing = false; };
