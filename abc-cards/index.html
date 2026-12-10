@@ -139,6 +139,32 @@
   .padwrap { display:flex; justify-content:center; margin:6px 0; }
   #pad { border:3px solid var(--accent); border-radius:16px; touch-action:none; background:#fff; }
 
+  /* ---- balloons ---- */
+  .sky { position:relative; height:clamp(260px, calc(100dvh - 230px), 560px); overflow:hidden; border-radius:14px; background:linear-gradient(#e3f2fd, #fff); }
+  .balloon { position:absolute; bottom:-90px; width:64px; height:78px; border-radius:50% 50% 50% 50% / 45% 45% 55% 55%; border:none; color:#fff; font-family:'Courier New',monospace; font-weight:900; font-size:30px; cursor:pointer; animation:rise linear infinite; -webkit-tap-highlight-color:transparent; box-shadow:inset -6px -6px 0 rgba(0,0,0,.12); }
+  .balloon::after { content:''; position:absolute; left:50%; bottom:-22px; width:2px; height:22px; background:#999; }
+  .balloon.c0 { background:#e53935 } .balloon.c1 { background:#1e88e5 } .balloon.c2 { background:#43a047 } .balloon.c3 { background:#fb8c00 } .balloon.c4 { background:#8e24aa } .balloon.c5 { background:#00acc1 }
+  .balloon.pop { background:transparent; box-shadow:none; animation-play-state:paused; font-size:40px; pointer-events:none; }
+  .balloon.pop::after { display:none; }
+  .balloon.wrong { animation-play-state:paused; filter:brightness(.6); }
+  @keyframes rise { from { transform:translateY(0) } to { transform:translateY(calc(-100% - 700px)) } }
+  /* catch ---- */
+  .field { position:relative; height:clamp(260px, calc(100dvh - 230px), 560px); overflow:hidden; border-radius:14px; background:linear-gradient(#fffde7, #fff); touch-action:none; user-select:none; }
+  .drop { position:absolute; top:-40px; width:48px; height:48px; border-radius:10px; background:var(--accent-bg); border:2px solid var(--accent); color:var(--accent-text); font-family:'Courier New',monospace; font-weight:900; font-size:30px; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .basket { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); width:96px; height:56px; border-radius:0 0 26px 26px; background:#8d6e63; border:3px solid #5d4037; color:#fff; font-family:'Courier New',monospace; font-weight:900; font-size:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 0 #3e2723; }
+  .basket.got { background:var(--ok); border-color:var(--ok); }
+  .basket.bad { background:#b71c1c; border-color:#7f0000; animation:shake .35s; }
+  /* feedback screen */
+  .fbwrap { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .fbtable { width:100%; border-collapse:collapse; font-size:15px; }
+  .fbtable th, .fbtable td { border-bottom:1px solid #eee; padding:6px 8px; text-align:right; }
+  .fbtable .num { text-align:center; font-weight:bold; color:var(--primary); }
+  .fbchecks { background:var(--accent-bg2); border-radius:12px; padding:12px; }
+  .fbh { font-weight:bold; margin-bottom:8px; }
+  .fbcheck { display:block; font-size:16px; padding:6px 0; }
+  .fbcheck input { width:22px; height:22px; vertical-align:middle; margin-left:8px; }
+  @media (max-width:700px) { .fbwrap { grid-template-columns:1fr; } }
+
   /* ---- the "opening sound" game ---- */
   .picture { width:100%; height:clamp(150px, calc(100dvh - 440px), 360px); border-radius:12px; background:#fafafa; border:2px dashed #ccc; display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 10px; }
   .picture img { width:100%; height:100%; object-fit:contain; }
@@ -204,6 +230,9 @@ const GAMES = [
   { id:'memory',    ic:'🃏', nm:'זיכרון: אות ותמונה', sub:'מוצאים זוג של אות ותמונה', play: playMemoryGame },
   { id:'sound',     ic:'🔊', nm:'הצליל הפותח', sub:'תמונה – ובאיזו אות המילה מתחילה?', play: playSoundGame },
   { id:'case',      ic:'Aa', nm:'זיכרון: אות גדולה וקטנה', sub:'מוצאים זוג של A ו-a', play: playCaseGame },
+  { id:'casepick',  ic:'🔍', nm:'מי הזוג שלי?', sub:'אות גדולה מוצאת את הקטנה', play: playCasePickGame },
+  { id:'balloon',   ic:'🎈', nm:'בלונים', sub:'מפוצצים את האות בשתי הצורות', play: playBalloonGame },
+  { id:'catch',     ic:'🧺', nm:'תופסים בסל', sub:'הסל של הגדולה תופס את הקטנה', play: playCatchGame },
   { id:'write',     ic:'✍️', nm:'כתיבת אות עם האצבע', sub:'מציירים את האות על הצורה', play: playWriteGame },
   { id:'read',      ic:'👆', nm:'קריאת מילים', sub:'נוגעים בכל צליל, קוראים ובוחרים תמונה', play: playReadGame },
   { id:'path',      ic:'🛤️', nm:'מסלול מילים', sub:'קוראים מילה – מתקדמים צעד', play: playPathGame },
@@ -213,7 +242,8 @@ const GAMES = [
   { id:'pick',      ic:'🖼️', nm:'שומעים מילה, בוחרים תמונה', sub:'מקשיבים ומוצאים את התמונה', play: playPickGame },
   { id:'story',     ic:'📖', nm:'סיפור קצר', sub:'משפט אחרי משפט', play: playStoryGame },
   { id:'ladder',    ic:'📶', nm:'קריאה מדורגת', sub:'בכל שורה עוד מילה', play: playLadderGame },
-  { id:'test',      ic:'🏁', nm:'מבחן מסכם', sub:'10 שאלות – מעל 80 פותח את הקבוצה הבאה', play: playTestGame }
+  { id:'test',      ic:'🏁', nm:'מבחן מסכם', sub:'10 שאלות – מעל 80 פותח את הקבוצה הבאה', play: playTestGame },
+  { id:'feedback',  ic:'📋', nm:'משוב וסיכום', sub:'להורה: מה הילד כבר יודע', play: playFeedbackScreen }
 ];
 
 /* ---------- letter SOUNDS (not names) ----------
@@ -898,6 +928,118 @@ function playTestGame(g){
       $('stage').querySelectorAll('.choice').forEach(b => b.onclick = () => quizAnswer(b, b.dataset.ans === ans, () => { $('gapUnit').textContent = ans; $('gapUnit').classList.add('lit'); $('feedback').innerHTML = `<span class="word">${esc(wordOf(it.w))}</span> ✓`; speak(wordOf(it.w)); }));
     }
   });
+}
+
+
+/* ---- who is my pair: a capital letter is shown, pick its small letter among four ---- */
+function playCasePickGame(g){
+  curG = g; const letters = GROUPS[g - 1].letters, learned = GROUPS.slice(0, g).flatMap(G => G.letters);
+  const items = shuffle(letters.flatMap(L => [{ L, up: true }, { L, up: false }])).slice(0, 10);
+  startQuiz('casepick', `🔍 מי הזוג שלי? – קבוצה ${g}`, items, it => {
+    const shown = it.up ? it.L.toUpperCase() : it.L, want = it.up ? it.L : it.L.toUpperCase();
+    const opts = shuffle([it.L, ...shuffle(learned.filter(l => l !== it.L)).slice(0, 3)]).map(l => it.up ? l : l.toUpperCase());
+    $('stage').innerHTML = `<p class="question">${it.up ? 'איפה האות הקטנה של' : 'איפה האות הגדולה של'}</p>
+      <div class="rword"><button type="button" class="unit" data-unit="${it.L}" style="${it.L.length > 1 ? 'font-size:min(10vw,52px)' : ''}">${shown}</button></div>
+      <div class="choices">${opts.map(l => `<div class="opt"><button class="choice" type="button" data-ans="${l}" style="${l.length > 1 ? 'font-size:34px' : ''}">${l}</button></div>`).join('')}</div>
+      <div class="feedback" id="feedback"></div><button class="btn primary next" id="next" type="button">הבא ➜</button>`;
+    $('stage').querySelectorAll('.choice').forEach(b => b.onclick = () => quizAnswer(b, b.dataset.ans === want, () => { $('feedback').innerHTML = `<span class="word"><b>${it.L.toUpperCase()}</b> ${it.L}</span> ✓`; playLetterSound(it.L); }));
+  });
+}
+/* ---- balloons: balloons with letters float up; pop the two forms of the asked letter ---- */
+let bal = null;
+function playBalloonGame(g){
+  curG = g; const letters = GROUPS[g - 1].letters, learned = GROUPS.slice(0, g).flatMap(G => G.letters);
+  bal = { order: shuffle(letters.slice()), i: 0, hits: 0, misses: 0, timer: null };
+  $('title').textContent = `🎈 בלונים – קבוצה ${g}`;
+  const round = () => {
+    if (bal.i >= bal.order.length) {
+      clearInterval(bal.timer); const pct = Math.max(0, Math.round(100 * bal.hits / (bal.hits + bal.misses || 1)));
+      setBest(curG, 'balloon', pct); playFeedback(true); return endScreen('balloon', pct, `ציון: <b>${pct}</b> &nbsp;(${bal.hits} פיצוצים נכונים, ${bal.misses} טעויות)`);
+    }
+    const L = bal.order[bal.i]; bal.need = new Set([L, L.toUpperCase()]);
+    const others = shuffle(learned.filter(l => l !== L)).slice(0, 3).flatMap(l => [l, l.toUpperCase()]);
+    const all = shuffle([L, L.toUpperCase(), ...others]);
+    $('score').textContent = `${bal.i + 1} / ${bal.order.length}  ·  ⭐ ${bal.hits}`;
+    $('stage').innerHTML = `<p class="question">מפוצצים את <b dir="ltr">${L}</b> – גדולה וקטנה! <button type="button" class="say mini" data-say-letter="${L}">🔊</button></p>
+      <div class="sky" id="sky">${all.map((t, k) => `<button type="button" class="balloon c${k % 6}" data-b="${t}" style="left:${6 + (k * 88 / all.length)}%; animation-delay:${(k * 0.7) % 3}s; animation-duration:${7 + (k % 4)}s">${t}</button>`).join('')}</div>`;
+    playLetterSound(L);
+    $('sky').onclick = e => {
+      const b = e.target.closest('.balloon'); if (!b || b.classList.contains('pop')) return;
+      if (bal.need.has(b.dataset.b)) { bal.need.delete(b.dataset.b); bal.hits++; b.classList.add('pop'); b.textContent = '💥'; playLetterSound(L); if (!bal.need.size) { bal.i++; setTimeout(round, 900); } }
+      else { bal.misses++; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 400); }
+      $('score').textContent = `${bal.i + 1} / ${bal.order.length}  ·  ⭐ ${bal.hits}`;
+    };
+  };
+  round();
+}
+/* ---- catch in the basket: small letters fall; move the basket (showing a capital) under its own small letter ---- */
+let ct = null;
+function playCatchGame(g){
+  curG = g; const letters = GROUPS[g - 1].letters, learned = GROUPS.slice(0, g).flatMap(G => G.letters);
+  ct = { order: shuffle(letters.slice()), i: 0, hits: 0, misses: 0, raf: null, drops: [], x: 50 };
+  $('title').textContent = `🧺 תופסים בסל – קבוצה ${g}`;
+  const stop = () => { if (ct.raf) cancelAnimationFrame(ct.raf); ct.raf = null; };
+  const round = () => {
+    stop();
+    if (ct.i >= ct.order.length) { const pct = Math.max(0, Math.round(100 * ct.hits / (ct.hits + ct.misses || 1))); setBest(curG, 'catch', pct); playFeedback(true); return endScreen('catch', pct, `ציון: <b>${pct}</b> &nbsp;(${ct.hits} תפיסות, ${ct.misses} פספוסים)`); }
+    const L = ct.order[ct.i]; let caught = 0, need = 2;
+    $('score').textContent = `${ct.i + 1} / ${ct.order.length}  ·  ⭐ ${ct.hits}`;
+    $('stage').innerHTML = `<p class="question">גוררים את הסל ותופסים רק את <b dir="ltr">${L}</b> הקטנה (${need} פעמים) <button type="button" class="say mini" data-say-letter="${L}">🔊</button></p>
+      <div class="field" id="field"><div class="basket" id="basket">${L.toUpperCase()}</div></div>`;
+    playLetterSound(L);
+    const field = $('field'), basket = $('basket'); const W = () => field.clientWidth, H = () => field.clientHeight;
+    const move = e => { const r = field.getBoundingClientRect(); ct.x = Math.max(6, Math.min(94, (e.clientX - r.left) / r.width * 100)); basket.style.left = ct.x + '%'; };
+    field.onpointerdown = e => { move(e); field.setPointerCapture && field.setPointerCapture(e.pointerId); field.onpointermove = move; };
+    field.onpointerup = field.onpointercancel = () => { field.onpointermove = null; };
+    basket.style.left = ct.x + '%';
+    const pool = [L, L, L, ...shuffle(learned.filter(l => l !== L)).slice(0, 3)];
+    ct.drops = []; let t0 = performance.now(), spawnAt = 0, k = 0;
+    const spawn = () => { const l = pool[k % pool.length]; k++; const el = document.createElement('div'); el.className = 'drop'; el.textContent = l; el.dataset.l = l; el.style.left = (10 + Math.random() * 80) + '%'; field.appendChild(el); ct.drops.push({ el, y: -40, l, v: 70 + Math.random() * 50 }); };
+    const tick = now => {
+      const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; spawnAt -= dt;
+      if (spawnAt <= 0 && ct.drops.length < 4) { spawn(); spawnAt = 1.1; }
+      const bx = ct.x / 100 * W(), by = H() - 60;
+      ct.drops = ct.drops.filter(d => {
+        d.y += d.v * dt; d.el.style.top = d.y + 'px';
+        const dx = d.el.offsetLeft + d.el.offsetWidth / 2 - bx;
+        if (d.y > by - 30 && d.y < by + 10 && Math.abs(dx) < 48) {
+          d.el.remove();
+          if (d.l === L) { caught++; ct.hits++; basket.classList.add('got'); setTimeout(() => basket.classList.remove('got'), 300); playLetterSound(L); }
+          else { ct.misses++; basket.classList.add('bad'); setTimeout(() => basket.classList.remove('bad'), 400); }
+          $('score').textContent = `${ct.i + 1} / ${ct.order.length}  ·  ⭐ ${ct.hits}`;
+          return false;
+        }
+        if (d.y > H()) { d.el.remove(); return false; }
+        return true;
+      });
+      if (caught >= need) { ct.i++; ct.drops.forEach(d => d.el.remove()); return setTimeout(round, 700); }
+      if (screen.name === 'game' && screen.game === 'catch') ct.raf = requestAnimationFrame(tick);
+    };
+    ct.raf = requestAnimationFrame(tick);
+  };
+  round();
+}
+/* ---- feedback & summary (for the parent): what the child knows, scores of the group, decide ---- */
+function playFeedbackScreen(g){
+  curG = g; const pl = player(), G = GROUPS[g - 1], p = pl['g' + g] || {};
+  $('title').textContent = `📋 משוב וסיכום – קבוצה ${g}`;
+  pl.fb = pl.fb || {}; const fb = pl.fb['g' + g] = pl.fb['g' + g] || {};
+  const rows = GAMES.filter(x => x.id !== 'feedback').map(x => `<tr><td>${x.ic} ${x.nm}</td><td class="num">${p[x.id] != null ? p[x.id] : '—'}</td></tr>`).join('');
+  const checks = [['sounds', 'אומר את הצליל של כל אות בקבוצה'], ['case', 'מזהה אות גדולה וקטנה'], ['blend', 'מחבר צלילים למילה'], ['read', 'קורא את מילות הקבוצה לבד'], ['story', 'קורא את הסיפור']];
+  $('stage').innerHTML = `
+    <p class="question">אותיות הקבוצה: <span dir="ltr">${G.letters.join('  ')}</span></p>
+    <div class="fbwrap">
+      <table class="fbtable"><tr><th>תחנה</th><th>ציון</th></tr>${rows}</table>
+      <div class="fbchecks"><div class="fbh">מה ${esc(pl.name)} כבר יודע? (מסמן ההורה)</div>
+        ${checks.map(([k, t]) => `<label class="fbcheck"><input type="checkbox" data-fb="${k}" ${fb[k] ? 'checked' : ''}> ${t}</label>`).join('')}
+        <div class="fbh" style="margin-top:10px">מבחן: <b>${p.test != null ? p.test : 'עוד לא'}</b> ${p.test >= PASS ? '✅ עבר' : ''}</div>
+        <div class="nav" style="justify-content:flex-start">
+          ${p.test >= PASS && g < GROUPS.length ? `<button class="btn green" type="button" onclick="show({name:'group',g:${g + 1}})">➡ לקבוצה ${g + 1}</button>` : `<button class="btn primary" type="button" onclick="show({name:'game',g:${g},game:'test'})">🏁 למבחן</button>`}
+          <button class="btn" type="button" onclick="show({name:'group',g:${g}})">📋 למשחקים</button>
+        </div>
+      </div>
+    </div>`;
+  $('stage').querySelectorAll('[data-fb]').forEach(cb => cb.onchange = () => { fb[cb.dataset.fb] = cb.checked; pl.t = Date.now(); saveProgress(); });
 }
 
 /* =====================================================================
