@@ -877,7 +877,7 @@ function playWriteGame(g){
       <div class="padwrap"><canvas id="pad"></canvas></div>
       <div class="feedback" id="feedback"></div>
       <button class="btn green next" id="next" type="button">האות הבאה ⬅</button>`;
-    const done = () => { $('feedback').innerHTML = `<span class="word"><b>${shown}</b></span> ✓`; $('next').classList.add('show'); playLetterSound(L); setTimeout(() => playFeedback(true), 800); };
+    const done = () => { $('feedback').innerHTML = `<span class="word"><b>${shown}</b></span> ✓`; $('next').classList.add('show'); playLetterSound(L); setTimeout(() => playFeedback(true), 900); };
     let pad = setupPad(shown, done, true);
     $('next').onclick = () => { i++; draw(); };
     $('clearPad').onclick = () => { pad = setupPad(shown, done, false); };
@@ -885,89 +885,164 @@ function playWriteGame(g){
   };
   draw();
 }
-/* the strokes of a string of glyphs, laid out side by side in a size×size canvas */
+/* ---- guided tracing: letter shapes, corner-aware tracking and effects follow the "ABC Plane" app (מטוס האותיות) ---- */
+const TRACE = (() => {
+  const smooth = ctrl => {   // Catmull-Rom through the control points
+    if (ctrl.length < 3) return ctrl.slice();
+    const out = [], P = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]];
+    for (let i = 1; i < P.length - 2; i++) {
+      const [p0, p1, p2, p3] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
+      for (let t = 0; t < 1; t += 1 / 12) {
+        const t2 = t * t, t3 = t2 * t;
+        const f = k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+        out.push([f(0), f(1)]);
+      }
+    }
+    out.push(ctrl[ctrl.length - 1]); return out;
+  };
+  const resample = (pts, step) => {   // even spacing, one point per letter unit
+    const out = [pts[0]]; let prev = pts[0], carry = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const cur = pts[i]; let seg = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
+      while (carry + seg >= step) { const r = (step - carry) / seg, np = [prev[0] + (cur[0] - prev[0]) * r, prev[1] + (cur[1] - prev[1]) * r];
+        out.push(np); prev = np; seg = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]); carry = 0; }
+      carry += seg; prev = cur;
+    }
+    const last = pts[pts.length - 1], tail = out[out.length - 1];
+    if (Math.hypot(last[0] - tail[0], last[1] - tail[1]) > 0.3) out.push(last);
+    return out;
+  };
+  const cuspsOf = p => {   // points where the path turns back on itself (down then up the same line): one per sharp turn
+    const c = [];
+    for (let k = 3; k < p.length - 3; k++) {
+      const ax = p[k][0] - p[k - 3][0], ay = p[k][1] - p[k - 3][1], bx = p[k + 3][0] - p[k][0], by = p[k + 3][1] - p[k][1];
+      const dot = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1);
+      if (dot < -0.3) c.push({ k, dot });
+    }
+    const tips = [];
+    c.forEach(q => { const last = tips[tips.length - 1];
+      if (last && q.k - last.end <= 2) { last.end = q.k; if (q.dot < last.dot) { last.dot = q.dot; last.k = q.k; } } else tips.push({ k: q.k, dot: q.dot, end: q.k }); });
+    return tips.map(q => q.k);
+  };
+  const cache = {};
+  const glyph = ch => {
+    if (cache[ch]) return cache[ch];
+    const raw = (window.LETTER_STROKES || {})[ch]; if (!raw) return null;
+    const paths = raw.map(st => resample(smooth(st), 1)), xs = paths.flat().map(q => q[0]);
+    return cache[ch] = { paths, cusps: paths.map(cuspsOf), x0: Math.min(...xs), x1: Math.max(...xs) };
+  };
+  /* a string of glyphs side by side in a size×size pad; small letters keep their true size and baseline */
+  const layout = (text, size) => {
+    const gs = [...text].map(glyph).filter(Boolean), gap = 14;
+    const total = gs.reduce((t, g) => t + g.x1 - g.x0, 0) + gap * Math.max(0, gs.length - 1);
+    const hasSmall = [...text].some(ch => ch !== ch.toUpperCase()), y0 = 4, y1 = hasSmall ? 128 : 96;
+    const box = size * 0.8, S = Math.min(box / Math.max(total, 60), box / (y1 - y0));
+    const OX = (size - total * S) / 2, OY = (size - (y1 - y0) * S) / 2 - y0 * S;
+    const paths = [], cusps = []; let x = 0;
+    gs.forEach(g => { const dx = x - g.x0; g.paths.forEach((pp, k) => { paths.push(pp.map(q => [q[0] + dx, q[1]])); cusps.push(g.cusps[k]); }); x += g.x1 - g.x0 + gap; });
+    return { paths, cusps, S, OX, OY };
+  };
+  return { layout };
+})();
+/* the paths in pad pixels (used by the tests) */
 function glyphStrokes(text, size){
-  const pad = size * 0.13, box = size - pad * 2, glyphs = [...text].map(ch => (window.LETTER_STROKES || {})[ch] || []), gap = 10, all = [];
-  const bounds = glyphs.map(st => { const xs = st.flat().map(p => p[0]); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [40, 60]; });
-  const total = bounds.reduce((t, b) => t + b[1] - b[0], 0) + gap * (glyphs.length - 1);
-  const k = box / Math.max(total, 100), y0 = pad + (box - 100 * k) / 2;    // letters as large as the row allows, never taller than the pad
-  let x0 = pad + (box - total * k) / 2;
-  glyphs.forEach((st, gi) => {
-    st.forEach(stroke => {
-      const pts = stroke.map(([x, y]) => [x0 + (x - bounds[gi][0]) * k, y0 + y * k]);
-      // resample to a dense polyline (every ~3px) so progress along the path is smooth
-      const dense = [pts[0]];
-      for (let j = 1; j < pts.length; j++) { const a = pts[j - 1], b = pts[j], len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(1, Math.ceil(len / 3));
-        for (let t = 1; t <= steps; t++) dense.push([a[0] + (b[0] - a[0]) * t / steps, a[1] + (b[1] - a[1]) * t / steps]); }
-      all.push(dense);
-    });
-    x0 += (bounds[gi][1] - bounds[gi][0] + gap) * k;
-  });
-  return all;
+  const { paths, S, OX, OY } = TRACE.layout(text, size);
+  return paths.map(pp => pp.map(q => [OX + q[0] * S, OY + q[1] * S]));
+}
+/* little sounds while tracing: a rising tick, a chime between lines, a fanfare at the end */
+let traceAC = null;
+function traceTone(freq, at, dur, vol){
+  try { if (!traceAC) traceAC = new (window.AudioContext || window.webkitAudioContext)(); if (traceAC.state === 'suspended') traceAC.resume(); } catch(e) { return; }
+  const o = traceAC.createOscillator(), g = traceAC.createGain(), t = traceAC.currentTime + at;
+  o.type = 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(traceAC.destination); o.start(t); o.stop(t + dur + 0.05);
 }
 function setupPad(text, onDone, withDemo){
-  if (window.activePad) window.activePad.cancel();   // a demo still running on the previous pad must stop
+  if (window.activePad) window.activePad.cancel();   // stop the previous pad's animation and demo
   const c = $('pad'), wrap = c.parentElement, size = Math.min(wrap.clientWidth, Math.max(220, Math.min(420, window.innerHeight - 330)));
-  c.width = size; c.height = size; c.style.width = size + 'px'; c.style.height = size + 'px';
-  const ctx = c.getContext('2d'), strokes = glyphStrokes(text, size);
-  const color = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '#d32f2f').trim();
-  const W = Math.max(10, size * (text.length > 2 ? 0.04 : 0.055)), R = W * 1.6;   // line width, finger tolerance
-  let si = 0, p = 0, drawing = false, finished = false, demoing = false, demoTimer = 0;
-  const line = (pts, from, to, col, w) => { if (to <= from) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(pts[from][0], pts[from][1]); for (let j = from + 1; j <= to; j++) ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); };
-  const dot = (pt, col, r, label) => { ctx.beginPath(); ctx.arc(pt[0], pt[1], r, 0, 7); ctx.fillStyle = col; ctx.fill();
-    if (label) { ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, pt[0], pt[1] + 1); } };
-  const plane = (pts, at) => {   // a little plane sitting on the path, nose pointing the way to go
-    const j = Math.min(pts.length - 1, at + 6), a = pts[at], b = pts[j];
-    const ang = j > at ? Math.atan2(b[1] - a[1], b[0] - a[0]) : (at > 0 ? Math.atan2(a[1] - pts[at - 1][1], a[0] - pts[at - 1][0]) : 0), u = Math.max(8, R * 0.5);
-    ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang);
-    ctx.fillStyle = '#43a047'; ctx.strokeStyle = '#fff'; ctx.lineWidth = u * 0.25; ctx.lineJoin = 'round';
-    ctx.beginPath();   // nose → right wing → tail → left wing → back to nose (x forward, y across)
-    ctx.moveTo(2.2 * u, 0); ctx.lineTo(0.5 * u, 0.45 * u); ctx.lineTo(-0.2 * u, 2 * u); ctx.lineTo(-0.9 * u, 2 * u); ctx.lineTo(-0.7 * u, 0.45 * u);
-    ctx.lineTo(-1.6 * u, 0.4 * u); ctx.lineTo(-2.1 * u, 1.1 * u); ctx.lineTo(-2.5 * u, 1.1 * u); ctx.lineTo(-2.2 * u, 0); ctx.lineTo(-2.5 * u, -1.1 * u); ctx.lineTo(-2.1 * u, -1.1 * u);
-    ctx.lineTo(-1.6 * u, -0.4 * u); ctx.lineTo(-0.7 * u, -0.45 * u); ctx.lineTo(-0.9 * u, -2 * u); ctx.lineTo(-0.2 * u, -2 * u); ctx.lineTo(0.5 * u, -0.45 * u); ctx.closePath();
-    ctx.stroke(); ctx.fill(); ctx.restore(); };
-  const paint = () => {
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
-    strokes.forEach(st => line(st, 0, st.length - 1, '#e3e3e3', W * 1.5));            // the whole letter, faint
-    strokes.forEach((st, k) => { if (k < si) line(st, 0, st.length - 1, color, W); }); // finished strokes
-    if (si < strokes.length) {
-      const st = strokes[si]; line(st, 0, p, color, W);
-      if (!finished) plane(st, p);
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = size * DPR; c.height = size * DPR; c.style.width = size + 'px'; c.style.height = size + 'px'; c.style.touchAction = 'none';
+  const ctx = c.getContext('2d'), { paths, cusps, S, OX, OY } = TRACE.layout(text, size);
+  const lit = (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '#d32f2f').trim(), PLANE = '#43a047';
+  const trackW = 11 * S, litW = 9 * S, START_TOL = 14, TOL = 12, LOOK = 8;
+  const toScr = q => [OX + q[0] * S, OY + q[1] * S], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let si = 0, prog = 0, dragging = false, finished = false, demo = null, particles = [], lastTick = 0, alive = true, raf = 0, demoTimer = 0, t = 0;
+  const say = msg => { const f = $('feedback'); if (f && !finished) f.textContent = msg; };
+  const tick = () => { if (prog - lastTick >= 6) { lastTick = prog; traceTone(1200 + prog * 4, 0, .05, .03); } };
+  const spark = q => particles.push({ x: q[0], y: q[1], vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, life: 1, col: Math.random() < .5 ? '#ffc83d' : lit });
+  const strokeLayer = (pieces, color, width, glow) => {   // all pieces in ONE path, so crossings merge with no seams
+    ctx.beginPath(); let any = false;
+    pieces.forEach(([pp, from, to]) => { if (to - from < 1) return; let q = toScr(pp[from]); ctx.moveTo(q[0], q[1]); for (let k = from + 1; k <= to; k++) { q = toScr(pp[k]); ctx.lineTo(q[0], q[1]); } any = true; });
+    if (!any) return;
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; } ctx.stroke(); ctx.shadowBlur = 0;
+  };
+  const drawPlane = (pp, k, pulse) => {   // a round badge with a little plane pointing the way to go
+    const a = pp[Math.max(0, Math.min(k, pp.length - 1))], b = pp[Math.min(k + 3, pp.length - 1)], cc = pp[Math.max(k - 3, 0)];
+    const ang = Math.atan2(b[1] - cc[1], b[0] - cc[0]), [x, y] = toScr(a), r = Math.max(13, 7 * S);
+    if (pulse) { ctx.beginPath(); ctx.arc(x, y, r * (1.3 + .25 * Math.sin(t / 220)), 0, 7); ctx.strokeStyle = 'rgba(67,160,71,.5)'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PLANE; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(r / 10, r / 10); ctx.fillStyle = '#fff'; ctx.beginPath();
+    ctx.moveTo(7, 0); ctx.lineTo(4, -1.2); ctx.lineTo(0, -1.2); ctx.lineTo(-3, -6.5); ctx.lineTo(-5, -6.5); ctx.lineTo(-3, -1.2);
+    ctx.lineTo(-6, -1.2); ctx.lineTo(-7.5, -3.5); ctx.lineTo(-8.5, -3.5); ctx.lineTo(-7.5, 0); ctx.lineTo(-8.5, 3.5); ctx.lineTo(-7.5, 3.5);
+    ctx.lineTo(-6, 1.2); ctx.lineTo(-3, 1.2); ctx.lineTo(-5, 6.5); ctx.lineTo(-3, 6.5); ctx.lineTo(0, 1.2); ctx.lineTo(4, 1.2); ctx.closePath(); ctx.fill(); ctx.restore();
+  };
+  const frame = now => {
+    if (!alive || !c.isConnected) { alive = false; return; }   // the pad left the screen: stop drawing
+    t = now; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+    strokeLayer(paths.map(pp => [pp, 0, pp.length - 1]), '#e6e6e6', trackW);
+    if (demo) {
+      const pp = paths[demo.s], shown = paths.slice(0, demo.s).map(q => [q, 0, q.length - 1]);
+      shown.push([pp, 0, Math.floor(demo.i)]); strokeLayer(shown, lit, litW * .55);
+      drawPlane(pp, Math.floor(demo.i), false);
+      demo.i += 0.7; if (demo.i >= pp.length - 1) { demo.s++; demo.i = 0; if (demo.s >= paths.length) { demo = null; say('עכשיו תורך ✈️'); } }
+    } else {
+      const done = []; paths.forEach((pp, k) => { if (finished || k < si) done.push([pp, 0, pp.length - 1]); else if (k === si) done.push([pp, 0, prog]); });
+      strokeLayer(done, lit, litW, 8);
+      if (!finished) drawPlane(paths[si], prog, !dragging);
     }
+    particles = particles.filter(q => q.life > 0);
+    particles.forEach(q => { q.x += q.vx; q.y += q.vy; q.life -= 0.025; const [x, y] = toScr([q.x, q.y]);
+      ctx.globalAlpha = Math.max(q.life, 0); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(x, y, Math.max(2, 1.1 * S), 0, 7); ctx.fill(); });
+    ctx.globalAlpha = 1; raf = requestAnimationFrame(frame);
   };
-  const restart = () => { si = 0; p = 0; finished = false; paint(); };
-  const demo = () => {   // the finger draws the letter slowly, then the pad is ready for the child
-    if (demoing) return; demoing = true; let k = 0, j = 0;
-    const step = () => {
-      if (k >= strokes.length) { demoing = false; restart(); return; }
-      const st = strokes[k];
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
-      strokes.forEach(s2 => line(s2, 0, s2.length - 1, '#e3e3e3', W * 1.5));
-      for (let q = 0; q < k; q++) line(strokes[q], 0, strokes[q].length - 1, color, W);
-      line(st, 0, j, color, W); plane(st, j);
-      j += 3; if (j >= st.length) { j = 0; k++; demoTimer = setTimeout(step, 300); } else demoTimer = setTimeout(step, 16);
-    };
-    clearTimeout(demoTimer); step();
+  const finishStroke = () => {
+    dragging = false; prog = paths[si].length - 1;
+    if (si < paths.length - 1) { si++; prog = 0; lastTick = 0; traceTone(660, 0, .25, .12); traceTone(880, .1, .35, .12); say('יופי! עכשיו הקו הבא'); return; }
+    finished = true; [523, 659, 784, 1047].forEach((f, i) => traceTone(f, i * .12, .45, .12));
+    setTimeout(() => { if (alive) onDone(); }, 600);
   };
-  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * size / r.width, (e.clientY - r.top) * size / r.height]; };
-  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-  const advance = pt => {   // move the progress forward while the finger stays near the path, never backwards
-    const st = strokes[si]; let best = -1;
-    for (let j = p; j <= Math.min(st.length - 1, p + 12); j++) if (d2(pt, st[j]) < R * R) best = j;
-    if (best < 0) { if (d2(pt, st[p]) > (R * 2.2) ** 2 && navigator.vibrate) navigator.vibrate(20); return; }
-    p = best;
-    if (p >= st.length - 2) { si++; p = 0; if (si >= strokes.length) { finished = true; paint(); onDone(); return; } }
-    paint();
+  const pos = e => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) * size / r.width - OX) / S, ((e.clientY - r.top) * size / r.height - OY) / S]; };
+  c.onpointerdown = e => {
+    if (finished || demo || !paths.length) return;
+    if (dist(pos(e), paths[si][prog]) < START_TOL) { dragging = true; try { c.setPointerCapture(e.pointerId); } catch(err) {} say(''); e.preventDefault(); }
+    else say('מתחילים מהמטוס ✈️');
   };
-  c.onpointerdown = e => { if (demoing || finished || si >= strokes.length) return; const pt = pos(e);
-    if (d2(pt, strokes[si][p]) > (R * 1.5) ** 2) { dot(strokes[si][p], 'rgba(255,179,0,.6)', R * 1.3, ''); plane(strokes[si], p); setTimeout(paint, 250); return; }   // not on the plane: flash around it
-    drawing = true; try { c.setPointerCapture(e.pointerId); } catch(err) {} advance(pt); e.preventDefault(); };
-  c.onpointermove = e => { if (!drawing || finished) return; advance(pos(e)); };
-  c.onpointerup = c.onpointercancel = () => { drawing = false; };
-  const cancel = () => { clearTimeout(demoTimer); demoing = false; };
-  restart(); if (withDemo) demoTimer = setTimeout(demo, 400);
-  return window.activePad = { demo, restart, cancel };
+  c.onpointermove = e => {
+    if (!dragging) return;
+    const pp = paths[si], q = pos(e), cusp = cusps[si].find(k => k > prog);
+    // never look past the next sharp turn until the plane has reached it; turning just before it still counts
+    if (cusp !== undefined && cusp - prog <= 8) {
+      let near = prog, nd = Infinity;
+      for (let j = prog; j <= Math.min(cusp + LOOK, pp.length - 1); j++) { const d = dist(q, pp[j]); if (d < nd) { nd = d; near = j; } }
+      const turnedEarly = cusp - prog <= 3 && dist(q, pp[cusp]) < TOL;
+      let nearBefore = Infinity; for (let j = prog; j <= cusp; j++) nearBefore = Math.min(nearBefore, dist(q, pp[j]));
+      const passed = near > cusp && nd < TOL && nd < nearBefore - 1.5;   // on a line that doubles back, only a clear pass counts
+      if (passed || turnedEarly) { prog = cusp; tick(); return; }
+    }
+    // move to the path point CLOSEST to the finger, so corners and loops never make the plane skip ahead
+    let best = -1, bestD = Math.min(TOL, dist(q, pp[prog]) + 0.01);
+    const limit = Math.min(prog + LOOK, pp.length - 1, cusp === undefined ? Infinity : cusp);
+    for (let j = prog + 1; j <= limit; j++) { const d = dist(q, pp[j]); if (d < bestD) { bestD = d; best = j; } }
+    if (best > prog) { for (let k = prog; k < best; k += 3) spark(pp[k]); prog = best; tick(); if (prog >= pp.length - 2) finishStroke(); }
+  };
+  c.onpointerup = c.onpointercancel = () => { dragging = false; };
+  const restart = () => { clearTimeout(demoTimer); si = 0; prog = 0; lastTick = 0; dragging = false; finished = false; demo = null; particles = []; };
+  const startDemo = () => { if (!alive) return; restart(); demo = { s: 0, i: 0 }; say('תראה לאן המטוס טס 👀'); };
+  const cancel = () => { alive = false; clearTimeout(demoTimer); cancelAnimationFrame(raf); };
+  raf = requestAnimationFrame(frame);
+  if (withDemo) demoTimer = setTimeout(startDemo, 400);
+  return window.activePad = { demo: startDemo, restart, cancel, state: () => ({ si, prog, finished }) };
 }
 /* ---- the test: 10 mixed questions (sound → letter, hear → word, missing sound) ---- */
 function playTestGame(g){
