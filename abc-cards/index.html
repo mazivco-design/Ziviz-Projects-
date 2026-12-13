@@ -621,7 +621,7 @@ const VOWELS = ['a','e','i','o','u'];
 /* practice blends: short sound combinations, mostly without meaning, to practise joining sounds.
    Every blend here has a recording of the JOINED sound (group 1 from the course, the rest made with ElevenLabs). */
 const BLENDS = {
-  1: ['ba','ab','ban','be','beg','ga','ag','gab','gap','ge','eg','na','an','nab','nag','en','neb','nep','pa','ap','pab','pag','pe','ep','peg'],
+  1: ['ab','ban','beg','ag','gab','gap','eg','an','nab','nag','en','neb','nep','ap','pab','pag','ep','peg'],   // no blend ends in a vowel: 'be' would sound like the word be (long e)
   2: ['had','sat','mad','mat','hem','cam','mes','sem','med','cad'],
   3: ['wof','kof','wif','fik','rok','wik','fok','wok','rof','rik','rif','kif'],
   4: ['luv','lux','jux','vux','juv','vul','jul'],
@@ -675,8 +675,7 @@ function pickWord(btn){
     const myRw = rw; setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw === myRw && rw.round[rw.idx] === q) { rw.idx++; readQuestion(); } }, 2400);
   } else { rw.firstTry = false; rw.scored.add(rw.idx); btn.classList.add('wrong'); }
 }
-/* part 1: blends – hear the joined sound, pick how it is written (of three); then tap each letter for its own sound,
-   or "ביחד" for the joined sound. No score: it is practice. */
+/* part 1: blends – hear the joined sound, pick how it is written (of three); right → on to the next blend. No score: it is practice. */
 function blendQuestion(){
   const units = rw.blends[rw.bidx], target = units.join(''); window.scrollTo(0, 0);
   const others = rw.blends.concat(blendsFor(curG)).map(u => u.join('')).filter((x, i, a) => x !== target && a.indexOf(x) === i);
@@ -686,7 +685,6 @@ function blendQuestion(){
     <p class="question">מקשיבים לצירוף – ובוחרים איך כותבים אותו</p>
     <button type="button" class="say say-word big-say" data-say-text="${esc(target)}">🔊 <span>להקשיב</span></button>
     <div class="wopts">${opts.map(o => `<button type="button" class="wopt" data-ans="${esc(o)}" dir="ltr">${esc(o)}</button>`).join('')}</div>
-    <div id="blendShow"></div>
     <div class="feedback" id="feedback"></div>
     <div class="note">צירוף לתרגול – לא מילה אמיתית</div>
     <button class="btn primary next" id="next" type="button" style="margin-top:10px">הבא ➜</button>`;
@@ -694,11 +692,10 @@ function blendQuestion(){
   $('stage').querySelectorAll('.wopt').forEach(btn => btn.onclick = () => {
     if (btn.dataset.ans !== target) { btn.classList.add('wrong'); speak(target); return; }
     btn.classList.add('right'); $('stage').querySelectorAll('.wopt').forEach(x => x.disabled = true);
-    $('blendShow').innerHTML = `<div class="rword">${units.map((u, i) => `<button type="button" class="unit" data-unit="${u}" data-ui="${i}">${u}</button>`).join('')}</div>
-      <div class="rtools"><button type="button" class="say say-word" data-say-text="${esc(target)}">🔊 <span>ביחד</span></button></div>`;
-    $('feedback').innerHTML = `<span class="word">${esc(target)}</span> ✓`;
-    speak(target); setTimeout(() => playFeedback(true), 900);
+    speak(target); setTimeout(() => playFeedback(true), 700);
     $('next').classList.add('show');
+    const myRw = rw, at = rw.bidx;
+    setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw === myRw && rw.bidx === at) { rw.bidx++; readQuestion(); } }, 1900);
   });
   $('next').onclick = () => { rw.bidx++; readQuestion(); };
 }
