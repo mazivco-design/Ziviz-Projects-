@@ -308,12 +308,12 @@ function setWorld(id){
 }
 function wordsOf(letters){
   const out = [], W = world().words;
-  letters.forEach(L => (W[L] || []).forEach(x => out.push({ letter:L, name:x.w, wiki:x.wiki || '', emoji:x.emoji || '' })));
+  letters.forEach(L => (W[L] || []).forEach(x => out.push({ letter:L, name:x.w, wiki:x.wiki || '', emoji:x.emoji || '', pic:x.img || '' })));   // img = our own picture file
   return out;
 }
 async function withPictures(items){
   await wikiImages(items.filter(x => x.wiki).map(x => x.wiki));
-  items.forEach(x => { x.img = x.wiki ? (imgCache[x.wiki] || '') : ''; });
+  items.forEach(x => { x.img = x.pic || (x.wiki ? (imgCache[x.wiki] || '') : ''); });
   return items.filter(x => x.img || x.emoji || true); // a word without a picture still shows as text
 }
 function pictureHTML(x, cls){

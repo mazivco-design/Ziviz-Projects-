@@ -7,7 +7,7 @@ window.SOUND_WORDS = {
   a:  [{w:'Ash', wiki:'Ash'}, {w:'Aspheera', wiki:'Aspheera'}, {w:'Acronix', wiki:'Acronix'}, {w:'Antonia', wiki:'Antonia'}, {w:'axe', emoji:'🪓'}],
   b:  [{w:'Borg', wiki:'Cyrus Borg'}, {w:'Bansha', wiki:'Bansha'}, {w:'Bonezai', wiki:'Bonezai'}, {w:'Bounty', wiki:"Destiny's Bounty"}, {w:'Brad', wiki:'Brad Tudabone'}, {w:'bow', emoji:'🏹'}, {w:'bones', emoji:'🦴'}],
   e:  [{w:'Echo', wiki:'Echo Zane'}, {w:'Edna', wiki:'Edna Walker'}, {w:'Ed', wiki:'Ed Walker'}],
-  g:  [{w:'Garmadon', wiki:'Garmadon'}, {w:'Griffin', wiki:'Griffin Turner'}, {w:'Gravis', wiki:'Gravis'}, {w:'Great Devourer', wiki:'Great Devourer'}, {w:'ghost', emoji:'👻'}, {w:'gold', emoji:'🥇'}],
+  g:  [{w:'Garmadon', wiki:'Garmadon'}, {w:'Griffin', wiki:'Griffin Turner'}, {w:'Gravis', wiki:'Gravis'}, {w:'Great Devourer', wiki:'Great Devourer'}, {w:'ghost', emoji:'👻'}, {w:'gold', img:'pics/gold.svg'}],
   n:  [{w:'Nya', wiki:'Nya'}, {w:'Nadakhan', wiki:'Nadakhan'}, {w:'Ninjago', wiki:'Ninjago'}, {w:'Neuro', wiki:'Neuro'}, {w:'Nelson', wiki:'Nelson'}],
   p:  [{w:'Pixal', wiki:'P.I.X.A.L.'}, {w:'Pythor', wiki:'Pythor P. Chumsworth'}, {w:'Paleman', wiki:'Paleman'}, {w:'Postman', wiki:'Postman'}, {w:'Prime Empire', wiki:'Prime Empire'}, {w:'pirate', emoji:'🏴‍☠️'}],
   c:  [{w:'Cole', wiki:'Cole'}, {w:'Clouse', wiki:'Clouse'}, {w:'Clutch', wiki:'Clutch Powers'}, {w:'Cryptor', wiki:'General Cryptor'}],

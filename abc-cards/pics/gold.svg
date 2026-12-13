@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset="1" stop-color="#f7c948"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b705"/><stop offset="1" stop-color="#c98a00"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b57a00"/><stop offset="1" stop-color="#8f5f00"/></linearGradient>
+  </defs>
+  <!-- one gold bar: top face, front face, side face -->
+  <g id="bar" stroke="#7a5000" stroke-width="2" stroke-linejoin="round">
+    <polygon points="14,96 30,78 92,78 104,96" fill="url(#top)"/>
+    <polygon points="14,96 104,96 104,126 14,126" fill="url(#front)"/>
+    <polygon points="104,96 92,78 92,108 104,126" fill="url(#side)" stroke-width="0"/>
+  </g>
+  <use href="#bar" x="84"/>
+  <use href="#bar" x="42" y="-38"/>
+  <!-- sparkles -->
+  <g fill="#fff" stroke="#f2b705" stroke-width="1.5">
+    <path d="M150 22 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/>
+    <path d="M40 44 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+  </g>
+</svg>
