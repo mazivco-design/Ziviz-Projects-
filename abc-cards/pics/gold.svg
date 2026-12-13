@@ -1,20 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170">
   <defs>
-    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset="1" stop-color="#f7c948"/></linearGradient>
-    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b705"/><stop offset="1" stop-color="#c98a00"/></linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b57a00"/><stop offset="1" stop-color="#8f5f00"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd54a"/><stop offset=".55" stop-color="#f4b400"/><stop offset="1" stop-color="#c68400"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffe680"/><stop offset="1" stop-color="#ffd23f"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <!-- one ingot: a wide trapezoid front with a narrower top face, like a real gold bar -->
+    <g id="ingot" stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round">
+      <polygon points="0,62 100,62 86,28 14,28" fill="url(#front)"/>
+      <polygon points="14,28 86,28 76,14 24,14" fill="url(#top)"/>
+      <polygon points="30,52 40,32 46,32 36,52" fill="url(#shine)" stroke="none"/>
+      <rect x="38" y="17" width="24" height="7" rx="2" fill="none" stroke="#d9a400" stroke-width="1.5"/>
+    </g>
   </defs>
-  <!-- one gold bar: top face, front face, side face -->
-  <g id="bar" stroke="#7a5000" stroke-width="2" stroke-linejoin="round">
-    <polygon points="14,96 30,78 92,78 104,96" fill="url(#top)"/>
-    <polygon points="14,96 104,96 104,126 14,126" fill="url(#front)"/>
-    <polygon points="104,96 92,78 92,108 104,126" fill="url(#side)" stroke-width="0"/>
-  </g>
-  <use href="#bar" x="84"/>
-  <use href="#bar" x="42" y="-38"/>
-  <!-- sparkles -->
-  <g fill="#fff" stroke="#f2b705" stroke-width="1.5">
-    <path d="M150 22 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/>
-    <path d="M40 44 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+  <ellipse cx="110" cy="150" rx="96" ry="9" fill="#000" opacity=".12"/>
+  <use href="#ingot" x="8" y="84"/>
+  <use href="#ingot" x="112" y="84"/>
+  <use href="#ingot" x="60" y="42"/>
+  <g fill="#fff" stroke="#f4b400" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M182 26 l4.5 11 11 4.5 -11 4.5 -4.5 11 -4.5 -11 -11 -4.5 11 -4.5z"/>
+    <path d="M38 40 l3 7.5 7.5 3 -7.5 3 -3 7.5 -3 -7.5 -7.5 -3 7.5 -3z"/>
   </g>
 </svg>

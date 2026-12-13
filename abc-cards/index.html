@@ -31,6 +31,12 @@
 
   /* ---- parent mode ---- */
   .parent-bar { margin-top:14px; display:flex; justify-content:center; }
+  .stepnav { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:60; display:none; gap:10px; align-items:center;
+    background:#fff; border:2px solid #ddd; border-radius:999px; padding:6px 8px; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+  .stepnav.show { display:flex; }
+  body.parent .stepnav { background:#fff3cd; border-color:#f0ad4e; }
+  .stepnav .btn { margin:0; padding:8px 16px; }
+  body.stepnav-on { padding-bottom:76px; }
   .parent-bar.on { gap:12px; align-items:center; background:#fff3cd; border:2px solid #f0ad4e; border-radius:12px; padding:8px 14px; font-weight:bold; color:#8a5a00; }
   .slide { position:relative; width:260px; height:44px; border-radius:22px; background:#eee; border:2px solid #ddd; direction:rtl; overflow:hidden; touch-action:none; user-select:none; }
   .slide .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:13px; color:#999; padding-right:44px; pointer-events:none; }
@@ -417,7 +423,7 @@ function mergeRemoteStore(r){
 function groupScore(g){ const p = player()['g' + g] || {}; return p.test || 0; }
 /* parent / tester mode: everything open, nothing recorded. Device-only, entered with a slide-and-hold switch. */
 let parentMode = false; try { parentMode = sessionStorage.getItem('abc_parent') === '1'; } catch(e) {}
-function setParent(on){ parentMode = on; try { sessionStorage.setItem('abc_parent', on ? '1' : '0'); } catch(e) {} render(); }
+function setParent(on){ parentMode = on; try { sessionStorage.setItem('abc_parent', on ? '1' : '0'); } catch(e) {} stepNav = { prev:null, next:null }; render(); refreshNav(); }
 function isOpen(g){ return parentMode || g === 1 || groupScore(g - 1) >= PASS; }
 
 /* slide the knob to the far end and hold it there for a second → parent mode */
@@ -438,9 +444,26 @@ function setupSlide(){
   knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
 }
 
+/* ---------- step back / skip ahead inside a station ----------
+   Every station with questions calls setNav(prev, next) when it shows an item.
+   "הקודם" (back one item) is there for everyone, so a slip can be undone; "הבא" (skip without answering) only in parent mode.
+   Going back never scores an item twice. */
+let stepNav = { prev:null, next:null };
+document.body.insertAdjacentHTML('beforeend', '<div class="stepnav" id="stepnav"><button class="btn" type="button" id="stepPrev">➡ הקודם</button><button class="btn primary" type="button" id="stepNext">הבא ⬅</button></div>');
+function setNav(prev, next){ stepNav = { prev, next }; refreshNav(); }
+function refreshNav(){
+  const bar = $('stepnav'); if (!bar) return;
+  const inGame = typeof screen !== 'undefined' && screen.name === 'game', canNext = parentMode && !!stepNav.next;
+  const on = inGame && (!!stepNav.prev || canNext);
+  bar.classList.toggle('show', on); document.body.classList.toggle('stepnav-on', on);
+  $('stepPrev').disabled = !stepNav.prev; $('stepNext').style.display = canNext ? '' : 'none';
+}
+$('stepPrev').onclick = () => { if (stepNav.prev) { if ('speechSynthesis' in window) speechSynthesis.cancel(); stepNav.prev(); } };
+$('stepNext').onclick = () => { if (stepNav.next && parentMode) { if ('speechSynthesis' in window) speechSynthesis.cancel(); stepNav.next(); } };
+
 /* ---------- screens ---------- */
 let screen = { name:'map' };
-function show(s){ screen = s; render(); }
+function show(s){ screen = s; stepNav = { prev:null, next:null }; render(); refreshNav(); }
 $('back').onclick = () => { if (screen.name === 'game') show({ name:'group', g:screen.g }); else show({ name:'map' }); };
 
 function applyTheme(){
@@ -612,11 +635,16 @@ function playReadGame(g){
   const list = (window.READ_WORDS[g] || []).slice();
   $('title').textContent = `👆 קריאת מילים – קבוצה ${g}`;
   if (list.length < 3) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
-  rw = { all: list, blends: shuffle(blendsFor(g)).slice(0, 6), bidx: 0, round: shuffle(list.slice()).slice(0, 8), idx: 0, score: 0, firstTry: true };
+  rw = { all: list, blends: shuffle(blendsFor(g)).slice(0, 6), bidx: 0, round: shuffle(list.slice()).slice(0, 8), idx: 0, score: 0, firstTry: true, scored: new Set() };
   readQuestion();
 }
+function readNav(){
+  const atStart = rw.bidx === 0;
+  setNav(atStart ? null : () => { if (rw.bidx >= rw.blends.length && rw.idx > 0) rw.idx--; else rw.bidx = Math.max(0, Math.min(rw.bidx, rw.blends.length) - 1); readQuestion(); },
+         () => { if (rw.bidx < rw.blends.length) rw.bidx++; else rw.idx++; readQuestion(); });
+}
 function readQuestion(){
-  if (rw.bidx < rw.blends.length) return blendQuestion();
+  if (rw.bidx < rw.blends.length) { blendQuestion(); return readNav(); }
   if (rw.idx >= rw.round.length) return finishReadGame();
   const q = rw.round[rw.idx], units = splitUnits(q), word = units.join(''); rw.firstTry = true; window.scrollTo(0, 0);
   const others = shuffle(rw.all.filter(x => x !== q)).slice(0, 2), opts = shuffle([q, ...others]);
@@ -631,18 +659,20 @@ function readQuestion(){
     <div class="feedback" id="feedback"></div>
     <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
   $('next').onclick = () => { rw.idx++; readQuestion(); };
+  readNav();
 }
 function pickWord(btn){
   const q = rw.round[rw.idx], word = splitUnits(q).join('');
   if (btn.dataset.pickWord === word) {
-    if (rw.firstTry) rw.score++;
+    if (rw.firstTry && !rw.scored.has(rw.idx)) rw.score++;
+    rw.scored.add(rw.idx);
     btn.classList.add('right'); document.querySelectorAll('.ropt').forEach(b => b.disabled = true);
     $('feedback').innerHTML = `<span class="word">${esc(word)}</span> ✓`;
     speak(word); setTimeout(() => playFeedback(true), 900);
     $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
     $('next').classList.add('show');
     const myRw = rw; setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw === myRw && rw.round[rw.idx] === q) { rw.idx++; readQuestion(); } }, 2400);
-  } else { rw.firstTry = false; btn.classList.add('wrong'); }
+  } else { rw.firstTry = false; rw.scored.add(rw.idx); btn.classList.add('wrong'); }
 }
 /* part 1: blends – no picture, no score. Tap the sounds, play them in a row, then "I read it" */
 function blendQuestion(){
@@ -668,6 +698,7 @@ function blend(){
   step();
 }
 function finishReadGame(){
+  setNav(null, null);
   const pct = Math.round(100 * rw.score / rw.round.length);
   setBest(curG, 'read', pct); playFeedback(true);
   $('score').textContent = '';
@@ -689,7 +720,7 @@ function finishReadGame(){
    ===================================================================== */
 let qz = null;
 function startQuiz(id, title, items, renderFn){
-  qz = { id, title, items, idx: 0, score: 0, firstTry: true, renderFn };
+  qz = { id, title, items, idx: 0, score: 0, firstTry: true, renderFn, scored: new Set() };
   $('title').textContent = title; nextQuiz();
 }
 function nextQuiz(){
@@ -698,10 +729,12 @@ function nextQuiz(){
   $('score').textContent = `${qz.idx + 1} / ${qz.items.length}  ·  ⭐ ${qz.score}`;
   qz.renderFn(qz.items[qz.idx]);
   const n = $('next'); if (n) n.onclick = () => { qz.idx++; nextQuiz(); };
+  setNav(qz.idx > 0 ? () => { qz.idx--; nextQuiz(); } : null, () => { qz.idx++; nextQuiz(); });
 }
 function quizAnswer(btn, ok, say){
   if (ok) {
-    if (qz.firstTry) qz.score++;
+    if (qz.firstTry && !qz.scored.has(qz.idx)) qz.score++;
+    qz.scored.add(qz.idx);
     btn.classList.add('right'); btn.parentElement.querySelectorAll('button').forEach(b => b.disabled = true);
     if (say) say();
     setTimeout(() => playFeedback(true), 900);
@@ -710,10 +743,10 @@ function quizAnswer(btn, ok, say){
     const cur = qz.items[qz.idx];
     const myQz = qz;
     setTimeout(() => { if (screen.name === 'game' && qz === myQz && screen.game === qz.id && qz.items[qz.idx] === cur) { qz.idx++; nextQuiz(); } }, 2400);
-  } else { qz.firstTry = false; btn.classList.add('wrong'); }
+  } else { qz.firstTry = false; qz.scored.add(qz.idx); btn.classList.add('wrong'); }
 }
 function endScreen(id, pct, detail){
-  $('score').textContent = '';
+  $('score').textContent = ''; setNav(null, null);
   const nextOpen = curG < GROUPS.length && isOpen(curG + 1);
   $('stage').innerHTML = `<div class="end">
     <div class="big">${pct === 100 ? '🏆' : pct >= PASS ? '🎉' : '💪'}</div>
@@ -806,6 +839,7 @@ function playFlipGame(g){
     $('prev').onclick = () => { i--; draw(); };
     $('next').onclick = () => { if (i === all.length - 1) { setBest(curG, 'flip', 100); return endScreen('flip', 100, 'עברת על כל ' + all.length + ' המילים ✓'); } i++; draw(); };
     setTimeout(() => speak(wordOf(w)), 300);
+    setNav(i > 0 ? () => { i--; draw(); } : null, i < all.length - 1 ? () => { i++; draw(); } : null);
   };
   draw();
 }
@@ -826,6 +860,7 @@ function playPathGame(g){
       <div class="picture small"><span class="emoji">${emojiOf(w)}</span></div>
       <button class="btn green next show" id="next" type="button" style="margin-top:10px">קראתי – צעד קדימה ✓</button>`;
     $('next').onclick = () => { i++; if (i % 3 === 0) playFeedback(true); draw(); };
+    setNav(i > 0 ? () => { i--; draw(); } : null, () => { i++; draw(); });
   };
   draw();
 }
@@ -841,6 +876,7 @@ function playStoryGame(g){
       <div class="nav"><button class="btn" type="button" id="prev" ${i === 0 ? 'disabled' : ''}>➡ הקודם</button><button class="btn primary" type="button" id="next">${i === st.s.length - 1 ? 'סיום ✓' : 'המשפט הבא ⬅'}</button></div>`;
     $('prev').onclick = () => { i--; draw(); };
     $('next').onclick = () => { if (i === st.s.length - 1) { setBest(curG, 'story', 100); playFeedback(true); return endScreen('story', 100, 'קראת את הסיפור "' + esc(st.title) + '" ✓'); } i++; draw(); };
+    setNav(i > 0 ? () => { i--; draw(); } : null, i < st.s.length - 1 ? () => { i++; draw(); } : null);
   };
   draw();
 }
@@ -858,6 +894,7 @@ function playLadderGame(g){
       <div class="nav"><button class="btn" type="button" id="prev" ${si === 0 ? 'disabled' : ''}>➡ הקודם</button><button class="btn primary" type="button" id="next">${si === sents.length - 1 ? 'סיום ✓' : 'המשפט הבא ⬅'}</button></div>`;
     $('prev').onclick = () => { si--; draw(); };
     $('next').onclick = () => { if (si === sents.length - 1) { setBest(curG, 'ladder', 100); playFeedback(true); return endScreen('ladder', 100, 'קראת את כל המשפטים ✓'); } si++; draw(); };
+    setNav(si > 0 ? () => { si--; draw(); } : null, si < sents.length - 1 ? () => { si++; draw(); } : null);
   };
   draw();
 }
@@ -878,10 +915,11 @@ function playWriteGame(g){
       <div class="feedback" id="feedback"></div>
       <button class="btn green next" id="next" type="button">האות הבאה ⬅</button>`;
     const done = () => { $('feedback').innerHTML = `<span class="word"><b>${shown}</b></span> ✓`; $('next').classList.add('show'); playLetterSound(L); setTimeout(() => playFeedback(true), 900); };
-    let pad = setupPad(shown, done, true);
+    let pad = setupPad(shown, done, false);   // the demo plays only when the child taps "הדגמה"
     $('next').onclick = () => { i++; draw(); };
     $('clearPad').onclick = () => { pad = setupPad(shown, done, false); };
     $('demoPad').onclick = () => pad.demo();
+    setNav(i > 0 ? () => { i--; draw(); } : null, () => { i++; draw(); });
   };
   draw();
 }
@@ -1115,9 +1153,10 @@ function playBalloonGame(g){
     $('stage').innerHTML = `<p class="question">מפוצצים את <b dir="ltr">${L}</b> – גדולה וקטנה! <button type="button" class="say mini" data-say-letter="${L}">🔊</button></p>
       <div class="sky" id="sky">${all.map((t, k) => `<button type="button" class="balloon c${k % 6}" data-b="${t}" style="left:${6 + (k * 88 / all.length)}%; animation-delay:${(k * 0.7) % 3}s; animation-duration:${7 + (k % 4)}s">${t}</button>`).join('')}</div>`;
     playLetterSound(L);
+    const myI = bal.i; setNav(myI > 0 ? () => { bal.i = myI - 1; round(); } : null, () => { bal.i = myI + 1; round(); });
     $('sky').onclick = e => {
       const b = e.target.closest('.balloon'); if (!b || b.classList.contains('pop')) return;
-      if (bal.need.has(b.dataset.b)) { bal.need.delete(b.dataset.b); bal.hits++; b.classList.add('pop'); b.textContent = '💥'; playLetterSound(L); if (!bal.need.size) { bal.i++; setTimeout(round, 900); } }
+      if (bal.need.has(b.dataset.b)) { bal.need.delete(b.dataset.b); bal.hits++; b.classList.add('pop'); b.textContent = '💥'; playLetterSound(L); if (!bal.need.size) { const at = bal.i; bal.i++; setTimeout(() => { if (bal.i === at + 1 && screen.game === 'balloon') round(); }, 900); } }
       else { bal.misses++; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 400); }
       $('score').textContent = `${bal.i + 1} / ${bal.order.length}  ·  ⭐ ${bal.hits}`;
     };
@@ -1139,6 +1178,8 @@ function playCatchGame(g){
     $('stage').innerHTML = `<p class="question">גוררים את הסל ותופסים רק את <b dir="ltr">${L}</b> הקטנה (${need} פעמים) <button type="button" class="say mini" data-say-letter="${L}">🔊</button></p>
       <div class="field" id="field"><div class="basket" id="basket">${L.toUpperCase()}</div></div>`;
     playLetterSound(L);
+    const myI = ct.i, clear = () => ct.drops.forEach(d => d.el.remove());
+    setNav(myI > 0 ? () => { clear(); ct.i = myI - 1; round(); } : null, () => { clear(); ct.i = myI + 1; round(); });
     const field = $('field'), basket = $('basket'); const W = () => field.clientWidth, H = () => field.clientHeight;
     const move = e => { const r = field.getBoundingClientRect(); ct.x = Math.max(6, Math.min(94, (e.clientX - r.left) / r.width * 100)); basket.style.left = ct.x + '%'; };
     field.onpointerdown = e => { move(e); field.setPointerCapture && field.setPointerCapture(e.pointerId); field.onpointermove = move; };
@@ -1164,7 +1205,8 @@ function playCatchGame(g){
         if (d.y > H()) { d.el.remove(); return false; }
         return true;
       });
-      if (caught >= need) { ct.i++; ct.drops.forEach(d => d.el.remove()); return setTimeout(round, 700); }
+      if (caught >= need) { ct.i++; ct.drops.forEach(d => d.el.remove()); const at = ct.i; return setTimeout(() => { if (ct.i === at && screen.game === 'catch') round(); }, 700); }
+      if (ct.i !== myI) return;   // moved to another letter with הקודם/הבא: this loop stops
       if (screen.name === 'game' && screen.game === 'catch') ct.raf = requestAnimationFrame(tick);
     };
     ct.raf = requestAnimationFrame(tick);
@@ -1200,7 +1242,7 @@ function playFeedbackScreen(g){
    with. Choices come from the group's own letters (plus earlier groups
    when the group is small). The letter SOUND is played, never its name.
    ===================================================================== */
-let round = [], idx = 0, score = 0, firstTry = true;
+let round = [], idx = 0, score = 0, firstTry = true, soundScored = new Set();
 async function playSoundGame(g){
   curG = g;
   const G = GROUPS[g - 1], letters = G.letters;
@@ -1210,7 +1252,7 @@ async function playSoundGame(g){
   if (screen.name !== 'game' || screen.game !== 'sound') return;
   // one round = every letter of the group twice, with different words when there are enough
   round = []; letters.forEach(L => { const ws = shuffle(items.filter(x => x.letter === L)); round.push(...ws.slice(0, 2)); });
-  round = shuffle(round); idx = 0; score = 0;
+  round = shuffle(round); idx = 0; score = 0; soundScored = new Set();
   if (round.length < 2) { $('stage').innerHTML = '<div class="empty">אין עדיין מילים לקבוצה הזו.</div>'; return; }
   nextQuestion();
 }
@@ -1236,6 +1278,7 @@ function nextQuestion(){
     <div class="feedback" id="feedback"></div>
     <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
   $('next').onclick = () => { idx++; nextQuestion(); };
+  setNav(idx > 0 ? () => { idx--; nextQuestion(); } : null, () => { idx++; nextQuestion(); });
 }
 $('stage').addEventListener('click', e => {
   if (screen.name !== 'game') return;
@@ -1251,7 +1294,8 @@ $('stage').addEventListener('click', e => {
   const b = e.target.closest('.choice'); if (!b) return;
   const q = round[idx];
   if (b.dataset.l === q.letter) {
-    if (firstTry) score++;
+    if (firstTry && !soundScored.has(idx)) score++;
+    soundScored.add(idx);
     b.classList.add('right');
     document.querySelectorAll('.choice').forEach(x => x.disabled = true);
     const name = q.name || q.letter;
@@ -1261,10 +1305,11 @@ $('stage').addEventListener('click', e => {
     $('next').classList.add('show');
     setTimeout(() => { if (screen.name === 'game' && screen.game === 'sound' && round[idx] === q) { idx++; nextQuestion(); } }, 2600);
   } else {
-    firstTry = false; b.classList.add('wrong'); playLetterSound(b.dataset.l);
+    firstTry = false; soundScored.add(idx); b.classList.add('wrong'); playLetterSound(b.dataset.l);
   }
 });
 function finishSoundGame(){
+  setNav(null, null);
   const pct = Math.round(100 * score / round.length);
   setBest(curG, 'sound', pct);
   $('score').textContent = '';
