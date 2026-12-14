@@ -271,8 +271,10 @@ function playLetterSound(letter, then){
   const a = new Audio('sounds/ph/' + file + '.mp3'); currentSound = a;
   let done = false; const finish = () => { if (done) return; done = true; if (then) then(); };
   a.onended = finish;
+  // only a file that really fails to load falls back to the browser voice (which would read "mmm" as three M's)
   a.onerror = () => { if (done) return; done = true; soundCache[file] = 'none'; speak(SOUND_TEXT[letter] || letter); if (then) setTimeout(then, 600); };
-  a.play().catch(() => a.onerror());
+  // the iPad may refuse to start a sound that was not triggered by a tap: then stay silent, keep the file, carry on
+  a.play().catch(err => { if (err && err.name === 'NotAllowedError') { if (!done) { done = true; if (then) then(); } } else a.onerror(); });
 }
 function playFeedback(ok){
   const f = ok ? ['Great job!', 'Well done!', 'Excellent!'][Math.floor(Math.random() * 3)] : 'Try again.';
@@ -353,7 +355,7 @@ function speak(text, clear = true){
   if (file) {
     const a = new Audio(file); currentWord = a;
     a.onerror = () => { recorded.delete(file.slice(13, -4)); tts(text); };
-    a.play().catch(() => a.onerror());
+    a.play().catch(err => { if (!(err && err.name === 'NotAllowedError')) a.onerror(); });   // blocked autoplay: stay silent, keep the recording
     return;
   }
   tts(text);
