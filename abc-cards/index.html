@@ -149,9 +149,10 @@
 
   /* ---- balloons ---- */
   .sky { position:relative; height:clamp(260px, calc(100dvh - 230px), 560px); overflow:hidden; border-radius:14px; background:linear-gradient(#e3f2fd, #fff); }
-  .balloon { position:absolute; bottom:-90px; width:64px; height:78px; border-radius:50% 50% 50% 50% / 45% 45% 55% 55%; border:none; color:#fff; font-family:'Courier New',monospace; font-weight:900; font-size:30px; cursor:pointer; animation:rise linear infinite; -webkit-tap-highlight-color:transparent; box-shadow:inset -6px -6px 0 rgba(0,0,0,.12); }
+  .balloon { position:absolute; bottom:-90px; width:64px; height:78px; border-radius:50% 50% 50% 50% / 45% 45% 55% 55%; border:none; color:#fff; font-family:'Courier New',monospace; font-weight:900; font-size:30px; padding:0; white-space:nowrap; letter-spacing:-1px; cursor:pointer; animation:rise linear infinite; -webkit-tap-highlight-color:transparent; box-shadow:inset -6px -6px 0 rgba(0,0,0,.12); }
   .balloon::after { content:''; position:absolute; left:50%; bottom:-22px; width:2px; height:22px; background:#999; }
   .balloon.c0 { background:#e53935 } .balloon.c1 { background:#1e88e5 } .balloon.c2 { background:#43a047 } .balloon.c3 { background:#fb8c00 } .balloon.c4 { background:#8e24aa } .balloon.c5 { background:#00acc1 }
+  .balloon.two { font-size:24px; } .balloon.three { font-size:19px; }   /* ch, sh, tch… fit inside the balloon */
   .balloon.pop { background:transparent; box-shadow:none; animation-play-state:paused; font-size:40px; pointer-events:none; }
   .balloon.pop::after { display:none; }
   .balloon.wrong { animation-play-state:paused; filter:brightness(.6); }
@@ -1166,7 +1167,7 @@ function playBalloonGame(g){
     const all = shuffle([L, L.toUpperCase(), ...others]);
     $('score').textContent = `${bal.i + 1} / ${bal.order.length}  ·  ⭐ ${bal.hits}`;
     $('stage').innerHTML = `<p class="question">מפוצצים את <b dir="ltr">${L}</b> – גדולה וקטנה! <button type="button" class="say mini" data-say-letter="${L}">🔊</button></p>
-      <div class="sky" id="sky">${all.map((t, k) => `<button type="button" class="balloon c${k % 6}" data-b="${t}" style="left:${6 + (k * 88 / all.length)}%; animation-delay:${(k * 0.7) % 3}s; animation-duration:${7 + (k % 4)}s">${t}</button>`).join('')}</div>`;
+      <div class="sky" id="sky">${all.map((t, k) => `<button type="button" class="balloon c${k % 6}${t.length === 2 ? ' two' : t.length > 2 ? ' three' : ''}" data-b="${t}" style="left:${6 + (k * 88 / all.length)}%; animation-delay:${(k * 0.7) % 3}s; animation-duration:${7 + (k % 4)}s">${t}</button>`).join('')}</div>`;
     playLetterSound(L);
     const myI = bal.i; setNav(myI > 0 ? () => { bal.i = myI - 1; round(); } : null, () => { bal.i = myI + 1; round(); });
     $('sky').onclick = e => {
