@@ -467,7 +467,7 @@ $('stepNext').onclick = () => { if (stepNav.next && parentMode) { if ('speechSyn
 /* ---------- screens ---------- */
 let screen = { name:'map' };
 function show(s){ screen = s; stepNav = { prev:null, next:null }; render(); refreshNav(); }
-$('back').onclick = () => { if (screen.name === 'game') show({ name:'group', g:screen.g }); else show({ name:'map' }); };
+$('back').onclick = () => { if (screen.name === 'game' && screen.game === 'lesson') show({ name:'lpath' }); else if (screen.name === 'game') show({ name:'group', g:screen.g }); else show({ name:'map' }); };
 
 function applyTheme(){
   const t = world().theme || {}, r = document.documentElement.style;
@@ -482,6 +482,8 @@ function render(){
   $('score').textContent = ''; $('back').style.display = screen.name === 'map' ? 'none' : '';
   if (screen.name === 'map') return renderMap();
   if (screen.name === 'group') return renderGroup(screen.g);
+  if (screen.name === 'lpath') return renderPath();
+  if (screen.name === 'game' && screen.game === 'lesson') return playLessonStep(screen.i);
   if (screen.name === 'game') return GAMES.find(x => x.id === screen.game).play(screen.g);
 }
 function renderMap(){
@@ -492,6 +494,7 @@ function renderMap(){
       `<button type="button" class="player edit" data-edit-player="1" title="שם / סמל / מחיקה">✎</button><button type="button" class="player add" data-add-player="1" title="שחקן חדש">➕</button></div>
     <div class="worlds"><span>עולם:</span>` + Object.values(window.WORLDS).map(x =>
       `<button type="button" class="world ${x.id === w.id ? 'on' : ''}" data-world="${x.id}">${x.icon} ${x.name}</button>`).join('') + `</div>
+    <button type="button" class="newpath" onclick="show({name:'lpath'})">🧪 המסלול החדש (ניסיון) · פרק 1: a ו-b ⬅</button>
     <p class="question">באיזו קבוצה אנחנו?</p><div class="groups">` + GROUPS.map(G => {
     const open = isOpen(G.id), sc = groupScore(G.id), done = sc >= PASS;
     return `<div class="group ${open ? '' : 'locked'} ${done ? 'done' : ''}" data-g="${G.id}">
@@ -1362,6 +1365,7 @@ function hook(){
 }
 window.addEventListener('zsync-ready', hook); hook();
 </script>
+<script src="lesson.js"></script>
 <script src="../firebase-config.js"></script>
 <script type="module" src="../sync.js"></script>
 </body>
