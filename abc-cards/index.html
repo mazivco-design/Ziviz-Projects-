@@ -1201,7 +1201,10 @@ function playCatchGame(g){
     setNav(myI > 0 ? () => { clear(); ct.i = myI - 1; round(); } : null, () => { clear(); ct.i = myI + 1; round(); });
     const field = $('field'), basket = $('basket'); const W = () => field.clientWidth, H = () => field.clientHeight;
     const move = e => { const r = field.getBoundingClientRect(); ct.x = Math.max(6, Math.min(94, (e.clientX - r.left) / r.width * 100)); basket.style.left = ct.x + '%'; };
-    field.onpointerdown = e => { move(e); field.setPointerCapture && field.setPointerCapture(e.pointerId); field.onpointermove = move; };
+    // the iPad blocks a sound that starts by itself (a new letter after the last one was caught),
+    // so the first touch of every round says the letter's sound – a touch is always allowed to play
+    let heard = false;
+    field.onpointerdown = e => { if (!heard) { heard = true; playLetterSound(L); } move(e); field.setPointerCapture && field.setPointerCapture(e.pointerId); field.onpointermove = move; };
     field.onpointerup = field.onpointercancel = () => { field.onpointermove = null; };
     basket.style.left = ct.x + '%';
     const pool = [L, L, L, ...shuffle(learned.filter(l => l !== L)).slice(0, 3)];
