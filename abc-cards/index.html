@@ -101,6 +101,10 @@
   .rtools { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
   .rtools .say-word { margin:0; }
   .ropts { display:flex; justify-content:center; gap:14px; direction:ltr; }
+  .mic { display:block; margin:14px auto 6px; font:inherit; font-size:22px; font-weight:800; padding:14px 28px; border-radius:999px; border:3px solid var(--primary); background:#fff; color:var(--primary); cursor:pointer; }
+  .mic.on { background:var(--primary); color:#fff; animation:micpulse 1s ease-in-out infinite; }
+  .mic.ok { border-color:var(--ok); background:var(--ok-bg); color:var(--ok); }
+  @keyframes micpulse { 50% { box-shadow:0 0 0 12px rgba(211,47,47,.18); } }
   .ropt { width:clamp(90px, 22vw, 150px); aspect-ratio:1; border-radius:16px; border:3px solid #ddd; background:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; }
   .ropt .emoji { font-size:clamp(48px, 12vw, 84px); line-height:1; }
   .ropt.right { border-color:var(--ok); background:var(--ok-bg); box-shadow:0 0 0 4px var(--ok-bg); }
@@ -466,7 +470,7 @@ $('stepNext').onclick = () => { if (stepNav.next && parentMode) { if ('speechSyn
 
 /* ---------- screens ---------- */
 let screen = { name:'map' };
-function show(s){ screen = s; stepNav = { prev:null, next:null }; render(); refreshNav(); }
+function show(s){ if (typeof stopListening === 'function') stopListening(); screen = s; stepNav = { prev:null, next:null }; render(); refreshNav(); }
 $('back').onclick = () => { if (screen.name === 'game' && screen.game === 'lesson') show({ name:'lpath' }); else if (screen.name === 'game') show({ name:'group', g:screen.g }); else show({ name:'map' }); };
 
 function applyTheme(){
@@ -650,18 +654,82 @@ function readNav(){
   setNav(atStart ? null : () => { if (rw.bidx >= rw.blends.length && rw.idx > 0) rw.idx--; else rw.bidx = Math.max(0, Math.min(rw.bidx, rw.blends.length) - 1); readQuestion(); },
          () => { if (rw.bidx < rw.blends.length) rw.bidx++; else rw.idx++; readQuestion(); });
 }
+/* ---- speech recognition: the child reads the word aloud; we accept it the moment any guess matches ---- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const NUM_WORD = { '1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten' };
+var recog = null;
+function heardWords(results){
+  const out = new Set();
+  for (let i = 0; i < results.length; i++) for (let a = 0; a < results[i].length; a++)
+    results[i][a].transcript.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).forEach(w => { if (w) out.add(NUM_WORD[w] || w); });
+  return out;
+}
+function stopListening(){ if (recog) { const r = recog; recog = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch(e) {} } }
+/* listen once; onHit as soon as an interim guess matches (fastest possible), onMiss(kind) otherwise */
+function listenFor(word, onHit, onMiss){
+  stopListening();
+  const r = new SR(); recog = r; let finished = false, got = false;
+  r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+  const end = (fn, arg) => { if (finished) return; finished = true; clearTimeout(timer); if (recog === r) recog = null; try { r.abort(); } catch(e) {} fn(arg); };
+  const timer = setTimeout(() => end(onMiss, got ? 'wrong' : 'silent'), 5000);
+  r.onresult = e => { got = true; if (heardWords(e.results).has(word)) end(onHit); };
+  r.onerror = e => end(onMiss, /not-allowed|service-not-allowed|audio-capture/.test(e.error) ? 'blocked' : got ? 'wrong' : 'silent');
+  r.onend = () => end(onMiss, got ? 'wrong' : 'silent');
+  try { r.start(); } catch(e) { end(onMiss, 'blocked'); }
+}
+var micBlocked = false;
 function readQuestion(){
+  stopListening();
   if (rw.bidx < rw.blends.length) { blendQuestion(); return readNav(); }
   if (rw.idx >= rw.round.length) return finishReadGame();
+  if (!SR || micBlocked) return readQuestionPick();
+  const q = rw.round[rw.idx], units = splitUnits(q), word = units.join(''), myIdx = rw.idx; let tries = 0; rw.firstTry = true; window.scrollTo(0, 0);
+  $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
+  $('stage').innerHTML = `
+    <p class="question">קוראים את המילה בקול 🎙️</p>
+    <div class="rword">${units.map((u, i) => `<button type="button" class="unit" data-unit="${u}" data-ui="${i}">${u}</button>`).join('')}</div>
+    <div class="rtools"><button type="button" class="say say-word" data-blend="1">👉 צליל-צליל</button></div>
+    <button type="button" class="mic" id="mic">🎙️ <span>לוחצים וקוראים</span></button>
+    <div class="picture small" id="wpic" style="display:none"><span class="emoji">${q[q.length - 1]}</span></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="rtools" id="help"></div>
+    <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
+  $('next').onclick = () => { stopListening(); rw.idx++; readQuestion(); };
+  const mic = $('mic');
+  mic.onclick = () => {
+    if (mic.classList.contains('on')) return;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    mic.classList.add('on'); mic.querySelector('span').textContent = 'מקשיב…'; $('feedback').textContent = '';
+    listenFor(word, () => {
+      if (rw.idx !== myIdx || screen.game !== 'read') return;
+      mic.classList.remove('on'); mic.classList.add('ok'); mic.disabled = true; mic.querySelector('span').textContent = 'קראת נכון!';
+      if (rw.firstTry && !rw.scored.has(myIdx)) rw.score++;
+      rw.scored.add(myIdx);
+      $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
+      $('feedback').innerHTML = `<span class="word">${esc(word)}</span> ✓`; $('wpic').style.display = '';
+      setTimeout(() => { speak(word); setTimeout(() => playFeedback(true), 900); }, 250);   // a moment for the iPad to switch from mic back to speaker
+      $('next').classList.add('show');
+      const myRw = rw; setTimeout(() => { if (screen.name === 'game' && screen.game === 'read' && rw === myRw && rw.idx === myIdx) { rw.idx++; readQuestion(); } }, 2600);
+    }, kind => {
+      if (rw.idx !== myIdx || screen.game !== 'read') return;
+      mic.classList.remove('on'); mic.querySelector('span').textContent = 'עוד פעם';
+      if (kind === 'blocked') { micBlocked = true; $('feedback').textContent = 'אין גישה למיקרופון – עוברים לבחירת תמונה'; return setTimeout(readQuestion, 1400); }
+      tries++; rw.firstTry = false; rw.scored.add(myIdx);
+      $('feedback').textContent = kind === 'silent' ? 'לא שמעתי כלום – לוחצים וקוראים שוב' : 'לא שמעתי טוב – נסה שוב';
+      if (tries >= 2) { $('help').innerHTML = `<button type="button" class="say say-word" data-say-text="${esc(word)}">🔊 <span>איך קוראים?</span></button>`; $('next').classList.add('show'); }
+    });
+  };
+  readNav();
+}
+/* without speech recognition (or no microphone): read, then pick the picture */
+function readQuestionPick(){
   const q = rw.round[rw.idx], units = splitUnits(q), word = units.join(''); rw.firstTry = true; window.scrollTo(0, 0);
   const others = shuffle(rw.all.filter(x => x !== q)).slice(0, 2), opts = shuffle([q, ...others]);
   $('score').textContent = `${rw.idx + 1} / ${rw.round.length}  ·  ⭐ ${rw.score}`;
   $('stage').innerHTML = `
-    <p class="question">נוגעים בכל צליל, ואז קוראים את המילה</p>
+    <p class="question">קוראים את המילה – ובוחרים את התמונה</p>
     <div class="rword">${units.map((u, i) => `<button type="button" class="unit" data-unit="${u}" data-ui="${i}">${u}</button>`).join('')}</div>
-    <div class="rtools"><button type="button" class="say say-word" data-read-word="${esc(word)}">🔊 <span>לקרוא את המילה</span></button>
-      <button type="button" class="say say-word" data-blend="1">👉 צליל-צליל</button></div>
-    <p class="question">איזו תמונה מתאימה?</p>
+    <div class="rtools"><button type="button" class="say say-word" data-blend="1">👉 צליל-צליל</button></div>
     <div class="ropts">${opts.map(o => `<button type="button" class="ropt" data-pick-word="${esc(splitUnits(o).join(''))}"><span class="emoji">${o[o.length - 1]}</span></button>`).join('')}</div>
     <div class="feedback" id="feedback"></div>
     <button class="btn primary next" id="next" type="button">הבא ➜</button>`;
